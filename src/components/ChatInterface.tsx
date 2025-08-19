@@ -79,10 +79,15 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   
   useEffect(() => {
     if (avatar) {
-      setMessages([]);
+      const storedMessages = window.localStorage.getItem(localStorageKey);
+      if (storedMessages) {
+        setMessages(JSON.parse(storedMessages));
+      } else {
+        setMessages([]);
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [avatar]);
+  }, [avatar, localStorageKey]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -254,11 +259,11 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   </div>
                    {message.sender === 'avatar' && (
                     <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCopy(message.text)}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handleCopy(message.text)}>
                         <Copy className="h-4 w-4 text-muted-foreground" />
                         <span className="sr-only">Copy message</span>
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handlePrint(message.text, avatar.name)}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handlePrint(message.text, avatar.name)}>
                         <Printer className="h-4 w-4 text-muted-foreground" />
                         <span className="sr-only">Print message</span>
                       </Button>
