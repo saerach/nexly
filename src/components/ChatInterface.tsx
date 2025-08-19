@@ -9,7 +9,7 @@ import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Bot, User, Loader2 } from 'lucide-react';
+import { Send, Bot, User, Loader2, Copy, Printer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
@@ -102,6 +102,41 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setIsLoading(false);
     }
   };
+  
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied to clipboard!",
+      description: "The message has been copied.",
+    });
+  };
+
+  const handlePrint = (text: string, avatarName: string) => {
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Print Conversation with ${avatarName}</title>
+            <style>
+              body { font-family: sans-serif; line-height: 1.5; }
+              .message { margin-bottom: 1rem; padding: 1rem; border-radius: 0.5rem; background-color: #f1f5f9; }
+              .sender { font-weight: bold; margin-bottom: 0.5rem; }
+            </style>
+          </head>
+          <body>
+            <div class="message">
+              <div class="sender">${avatarName}</div>
+              <div>${text.replace(/\n/g, '<br>')}</div>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
 
   return (
     <AnimatePresence>
@@ -149,32 +184,49 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={cn('flex items-start gap-3', {
-                    'justify-end': message.sender === 'user',
+                  className={cn('flex flex-col items-start gap-3 group', {
+                    'items-end': message.sender === 'user',
                   })}
                 >
-                  {message.sender === 'avatar' && (
-                    <UIAvatar className="h-8 w-8 flex-shrink-0">
-                      <AvatarImage src={avatar.image} alt={avatar.name} />
-                      <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-                    </UIAvatar>
-                  )}
                   <div
-                    dir="auto"
-                    className={cn(
-                      'max-w-xl md:max-w-2xl lg:max-w-4xl p-4 rounded-lg shadow-md whitespace-pre-wrap',
-                      message.sender === 'user'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-card text-card-foreground'
-                    )}
+                    className={cn('flex items-start gap-3 w-full', {
+                      'justify-end': message.sender === 'user',
+                    })}
                   >
-                    <p className="text-base break-words leading-relaxed">{message.text}</p>
-
+                    {message.sender === 'avatar' && (
+                      <UIAvatar className="h-8 w-8 flex-shrink-0">
+                        <AvatarImage src={avatar.image} alt={avatar.name} />
+                        <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                      </UIAvatar>
+                    )}
+                    <div
+                      dir="auto"
+                      className={cn(
+                        'max-w-[85%] p-4 rounded-lg shadow-md whitespace-pre-wrap',
+                        message.sender === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-card text-card-foreground'
+                      )}
+                    >
+                      <p className="text-base break-words leading-relaxed">{message.text}</p>
+                    </div>
+                    {message.sender === 'user' && (
+                      <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
+                        <AvatarFallback><User size={18}/></AvatarFallback>
+                      </UIAvatar>
+                    )}
                   </div>
-                   {message.sender === 'user' && (
-                    <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
-                      <AvatarFallback><User size={18}/></AvatarFallback>
-                    </UIAvatar>
+                   {message.sender === 'avatar' && (
+                    <div className="flex items-center gap-2 ml-11 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCopy(message.text)}>
+                        <Copy className="h-4 w-4 text-muted-foreground" />
+                        <span className="sr-only">Copy message</span>
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handlePrint(message.text, avatar.name)}>
+                        <Printer className="h-4 w-4 text-muted-foreground" />
+                        <span className="sr-only">Print message</span>
+                      </Button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -196,3 +248,5 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
+
+    
