@@ -29,7 +29,7 @@ const renderFormattedText = (text: string): ReactNode[] => {
   const elements: ReactNode[] = [];
 
   // Regex to match both **word** and *word*
-  const boldRegex = /(\*\*|_)(.*?)\1/g;
+  const boldRegex = /(\*\*|\*)(.*?)\1/g;
   
   const paragraphs = text.split('\n');
 
@@ -231,12 +231,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                       'justify-end': message.sender === 'user',
                     })}
                   >
-                    {message.sender === 'avatar' && (
-                      <UIAvatar className="h-8 w-8 flex-shrink-0">
-                        <AvatarImage src={avatar.image} alt={avatar.name} />
-                        <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-                      </UIAvatar>
-                    )}
                     <div
                       dir="auto"
                       className={cn(
@@ -255,7 +249,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     )}
                   </div>
                    {message.sender === 'avatar' && (
-                    <div className="flex items-center gap-2 ml-11 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCopy(message.text)}>
                         <Copy className="h-4 w-4 text-muted-foreground" />
                         <span className="sr-only">Copy message</span>
@@ -273,10 +267,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-start gap-3">
-                  <UIAvatar className="h-8 w-8 flex-shrink-0">
-                      <AvatarImage src={avatar.image} alt={avatar.name} />
-                      <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-                  </UIAvatar>
                   <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                       <Loader2 className="h-5 w-5 animate-spin text-primary"/>
                   </div>
