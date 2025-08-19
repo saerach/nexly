@@ -117,21 +117,22 @@ export default function UniversalChat() {
   useEffect(() => {
     if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
       const recognition = new (window as any).webkitSpeechRecognition();
-      recognition.continuous = true;
+      recognition.continuous = false;
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
       recognition.onresult = (event: any) => {
         let interimTranscript = '';
-        finalTranscriptRef.current = '';
+        let finalTranscript = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
-            finalTranscriptRef.current += event.results[i][0].transcript;
+            finalTranscript += event.results[i][0].transcript;
           } else {
             interimTranscript += event.results[i][0].transcript;
           }
         }
-        setInput(finalTranscriptRef.current + interimTranscript);
+        finalTranscriptRef.current = finalTranscript;
+        setInput(finalTranscript + interimTranscript);
       };
       
       recognition.onerror = (event: any) => {
@@ -403,5 +404,3 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
-
-    
