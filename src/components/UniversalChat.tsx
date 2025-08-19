@@ -384,7 +384,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "")}
+                    className={cn("h-8 w-8 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
                     disabled={isLoading}
                   >
@@ -394,7 +394,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className="h-8 w-8"
+                    className="h-8 w-8 hover:text-[#45b6fe]"
                     onClick={handleImageClick}
                     disabled={isLoading || isRecording}
                   >
@@ -412,7 +412,7 @@ export default function UniversalChat() {
                     disabled={isLoading || isRecording || (!input.trim() && !photoDataUri)} 
                     size="icon" 
                     variant="ghost" 
-                    className="h-8 w-8 bg-blue-300 hover:bg-blue-400"
+                    className="h-8 w-8 bg-[#45b6fe] hover:bg-[#45b6fe]/90 text-white"
                   >
                     {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     <span className="sr-only">Search</span>
