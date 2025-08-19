@@ -208,7 +208,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                           : 'bg-card text-card-foreground'
                       )}
                     >
-                      <p className="text-base break-words leading-relaxed">{message.text}</p>
+                      <p className="text-base break-words leading-relaxed text-justify">{message.text}</p>
                     </div>
                     {message.sender === 'user' && (
                       <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">

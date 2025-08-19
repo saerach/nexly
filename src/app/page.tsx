@@ -16,10 +16,10 @@ export default function Home() {
       <div className="w-full max-w-5xl mx-auto p-4 md:p-8">
         <header className="text-center mb-8">
           <h1 className="text-4xl md:text-5xl font-bold font-ubuntu bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent tracking-tight">
-            AvatarChat
+            AL-AHMADI
           </h1>
-          <p className="text-muted-foreground mt-2 text-lg">
-            Select an avatar and start a conversation!
+          <p className="text-muted-foreground mt-0.3 text-lg">
+            Research Center
           </p>
         </header>
 
