@@ -14,6 +14,10 @@ import { cn } from '@/lib/utils';
 export default function Home() {
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
 
+  const handleGoHome = () => {
+    setSelectedAvatar(null);
+  };
+
   return (
     <motion.main 
       layout 
@@ -24,7 +28,7 @@ export default function Home() {
     >
       <div className="w-full max-w-7xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0">
         <motion.div layout>
-          <header className="text-center mb-4">
+          <header className="text-center mb-4 cursor-pointer" onClick={handleGoHome}>
             <h1 className="text-4xl md:text-5xl font-bold font-ubuntu tracking-tight text-shine">
               AL-AHMADI
             </h1>
