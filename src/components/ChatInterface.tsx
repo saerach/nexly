@@ -148,13 +148,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               )}
               <div
                 className={cn(
-                  'max-w-xs md:max-w-md lg:max-w-lg p-3 rounded-lg shadow-sm',
+                  'max-w-md md:max-w-lg lg:max-w-2xl p-4 rounded-lg shadow-md',
                   message.sender === 'user'
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-card text-card-foreground'
                 )}
               >
-                <p className="text-sm break-words">{message.text}</p>
+                <p className="text-base break-words leading-relaxed">{message.text}</p>
               </div>
                {message.sender === 'user' && (
                 <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
