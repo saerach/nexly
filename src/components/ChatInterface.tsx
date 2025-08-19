@@ -67,11 +67,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -83,13 +78,11 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   }, [messages]);
   
   useEffect(() => {
-    if (avatar && isMounted) {
-      const stored = localStorage.getItem(localStorageKey);
-      if (!stored || JSON.parse(stored).length === 0) {
-        setMessages([]);
-      }
+    if (avatar) {
+      setMessages([]);
     }
-  }, [avatar, isMounted, localStorageKey, setMessages]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avatar]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -225,7 +218,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           </div>
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
              <div className="p-4 sm:p-6 space-y-6">
-              {isMounted && messages.map((message) => (
+              {messages.map((message) => (
                 <motion.div
                   key={message.id}
                   layout
