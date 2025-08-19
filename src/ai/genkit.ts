@@ -6,6 +6,6 @@ export const ai = genkit({
 });
 
 export const primaryModel = 'googleai/gemini-1.5-flash-latest';
-export const fallbackModel = 'googleai/gemini-pro';
+export const fallbackModel = 'gemini-pro';
 
 export const models = [primaryModel, fallbackModel];
