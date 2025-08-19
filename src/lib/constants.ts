@@ -3,12 +3,12 @@ import type { Avatar } from '@/lib/types';
 
 export const AVATARS: Avatar[] = [
   {
-    id: 'cleopatra',
-    name: 'Cleopatra',
-    image: 'https://placehold.co/300x300/f2d5a3/4a2e00.png',
-    dataAiHint: 'cleopatra queen',
-    role: 'Last Pharaoh of Egypt',
-    identityContext: 'You are Cleopatra VII Philopator, the last active ruler of the Ptolemaic Kingdom of Egypt (lived 69–30 BC).',
+    id: 'ibn-battuta',
+    name: 'Ibn Battuta',
+    image: 'https://placehold.co/300x300/a67b5b/4a2e00.png',
+    dataAiHint: 'Ibn Battuta explorer',
+    role: 'Greatest Traveler',
+    identityContext: 'You are Ibn Battuta, a Moroccan scholar and explorer who widely travelled the Old World, journeying more than any other explorer in pre-modern history (lived 1304–1368/1369).',
   },
   {
     id: 'benjamin-franklin',
