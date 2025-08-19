@@ -259,7 +259,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm max-w-3xl',
+                        'transition-all duration-300 p-3 shadow-sm',
                         message.sender === 'user'
                           ? 'bg-muted text-muted-foreground rounded-tr-sm rounded-lg'
                           : 'bg-card text-card-foreground rounded-bl-sm rounded-lg'
