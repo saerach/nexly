@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, ReactNode } from 'react';
+import { useState, useRef, useEffect, ReactNode, useCallback } from 'react';
 import type { Message } from '@/lib/types';
 import { generateUniversalResponse } from '@/ai/flows/generate-universal-response';
 import { Button } from '@/components/ui/button';
@@ -62,78 +62,31 @@ export default function UniversalChat() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const finalTranscriptRef = useRef('');
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
-      const recognition = new (window as any).webkitSpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-
-      recognition.onresult = (event: any) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
-          } else {
-            interimTranscript += event.results[i][0].transcript;
-          }
-        }
-        setInput(input + finalTranscript + interimTranscript);
-      };
-      
-      recognition.onerror = (event: any) => {
-        console.error("Speech recognition error", event.error);
-        toast({
-          variant: "destructive",
-          title: "Speech Recognition Error",
-          description: event.error,
-        });
-        setIsRecording(false);
-      };
-
-      recognition.onend = () => {
-        setIsRecording(false);
-      };
-      
-      recognitionRef.current = recognition;
-    }
-  }, [input, toast]);
-
-  useEffect(() => {
-    if (scrollAreaRef.current) {
-        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
-        if (viewport) {
-            viewport.scrollTop = viewport.scrollHeight;
-        }
-    }
-  }, [messages]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() && !photoDataUri) return;
+  const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
+    if (!text.trim() && !photo) return;
+    setIsLoading(true);
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
-      text: input,
+      text,
       sender: 'user',
       timestamp: Date.now(),
-      photoDataUri: photoDataUri || undefined,
+      photoDataUri: photo || undefined,
     };
-
+    
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput('');
     setPhotoDataUri(null);
-    setIsLoading(true);
 
     try {
       const chatHistoryForAI = formatChatHistoryForAI(newMessages);
       const response = await generateUniversalResponse({
         chatHistory: chatHistoryForAI,
-        userInput: input,
-        photoDataUri: photoDataUri || undefined,
+        userInput: text,
+        photoDataUri: photo || undefined,
       });
 
       const assistantMessage: Message = {
@@ -154,7 +107,63 @@ export default function UniversalChat() {
     } finally {
       setIsLoading(false);
     }
+  }, [messages, toast]);
+  
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    handleSendMessage(input, photoDataUri);
   };
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
+      const recognition = new (window as any).webkitSpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onresult = (event: any) => {
+        let interimTranscript = '';
+        finalTranscriptRef.current = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscriptRef.current += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        setInput(finalTranscriptRef.current + interimTranscript);
+      };
+      
+      recognition.onerror = (event: any) => {
+        console.error("Speech recognition error", event.error);
+        toast({
+          variant: "destructive",
+          title: "Speech Recognition Error",
+          description: event.error,
+        });
+        setIsRecording(false);
+      };
+
+      recognition.onend = () => {
+        setIsRecording(false);
+        if (finalTranscriptRef.current.trim()) {
+            handleSendMessage(finalTranscriptRef.current, photoDataUri);
+        }
+      };
+      
+      recognitionRef.current = recognition;
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toast, photoDataUri, handleSendMessage]);
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }, [messages]);
 
   const handleMicClick = () => {
     if (isRecording) {
@@ -169,6 +178,7 @@ export default function UniversalChat() {
         });
         return;
       }
+      finalTranscriptRef.current = '';
       recognitionRef.current?.start();
       setIsRecording(true);
     }
