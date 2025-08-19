@@ -86,3 +86,28 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .text-shine {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      135deg,
+      #000000 0%,
+      #000000 35%,
+      #c0c0c0 50%,
+      #000000 65%,
+      #000000 100%
+    );
+    background-size: 200% 200%;
+    animation: shine-effect 3s linear infinite;
+  }
+}
+
+@keyframes shine-effect {
+  from {
+    background-position: 150% 150%;
+  }
+  to {
+    background-position: -50% -50%;
+  }
+}

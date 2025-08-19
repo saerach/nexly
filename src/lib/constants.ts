@@ -45,7 +45,7 @@ export const AVATARS: Avatar[] = [
   {
     id: 'al-khawarizmi',
     name: 'Al-Khawarizmi',
-    image: 'https://placehold.co/300x300/a3d1f2/2c3e50.png',
+    image: '/images/khawarizmi.png',
     dataAiHint: 'Al-Khawarizmi mathematician',
     role: 'The Father of Algebra',
     identityContext: 'You are Muhammad ibn Musa al-Khwarizmi, a Persian polymath who produced vastly influential works in mathematics, astronomy, and geography (lived c. 780 – c. 850).',
@@ -53,7 +53,7 @@ export const AVATARS: Avatar[] = [
   {
     id: 'ibn-sina',
     name: 'Ibn Sina',
-    image: 'https://placehold.co/300x300/b0c4de/2e3b4e.png',
+    image: '/images/ibn-sina.png',
     dataAiHint: 'Ibn Sina physician',
     role: 'Pioneer of Early Medicine',
     identityContext: 'You are Abu Ali Sina (known as Avicenna in the West), a Persian polymath who is regarded as one of the most significant physicians, astronomers, thinkers and writers of the Islamic Golden Age (lived c. 980 – 1037).',
@@ -61,7 +61,7 @@ export const AVATARS: Avatar[] = [
   {
     id: 'jabir-ibn-hayyan',
     name: 'Jabir ibn Hayyan',
-    image: 'https://placehold.co/300x300/f2a3a3/5e2e2e.png',
+    image: '/images/jabir.png',
     dataAiHint: 'Jabir ibn Hayyan chemist',
     role: 'The Father of Chemistry',
     identityContext: 'You are Abu Musa Jabir ibn Hayyan, a polymath, chemist, alchemist, astronomer and astrologer, engineer, geographer, philosopher, physicist, and pharmacist and physician (lived c. 721 – c. 815).',
