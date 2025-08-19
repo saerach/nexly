@@ -1,0 +1,263 @@
+
+"use client";
+
+import { useState, useRef, useEffect, ReactNode } from 'react';
+import type { Message } from '@/lib/types';
+import { generateUniversalResponse } from '@/ai/flows/generate-universal-response';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Send, User, Loader2, Copy, Printer, Search } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useToast } from "@/hooks/use-toast";
+import { AnimatePresence, motion } from 'framer-motion';
+
+const formatChatHistoryForAI = (messages: Message[]): string => {
+  return messages
+    .map(msg => `${msg.sender === 'user' ? 'User' : 'Assistant'}: ${msg.text}`)
+    .join('\n');
+};
+
+const renderFormattedText = (text: string): ReactNode[] => {
+  const elements: ReactNode[] = [];
+  const boldRegex = /(\*\*|\*)(.*?)\1/g;
+  const paragraphs = text.split('\n');
+
+  paragraphs.forEach((paragraph, pIndex) => {
+    let lastIndex = 0;
+    const paragraphElements: ReactNode[] = [];
+    let match;
+
+    while ((match = boldRegex.exec(paragraph)) !== null) {
+      if (match.index > lastIndex) {
+        paragraphElements.push(paragraph.substring(lastIndex, match.index));
+      }
+      paragraphElements.push(<strong key={`${pIndex}-${lastIndex}`}>{match[2]}</strong>);
+      lastIndex = boldRegex.lastIndex;
+    }
+
+    if (lastIndex < paragraph.length) {
+      paragraphElements.push(paragraph.substring(lastIndex));
+    }
+    
+    elements.push(
+      <p key={pIndex} className="mb-2 last:mb-0">
+        {paragraphElements}
+      </p>
+    );
+  });
+  
+  return elements;
+};
+
+
+export default function UniversalChat() {
+  const { toast } = useToast();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }, [messages]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      text: input,
+      sender: 'user',
+      timestamp: Date.now(),
+    };
+
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+      const response = await generateUniversalResponse({
+        chatHistory: chatHistoryForAI,
+        userInput: input,
+      });
+
+      const assistantMessage: Message = {
+        id: `avatar-${Date.now()}`,
+        text: response.response,
+        sender: 'avatar',
+        timestamp: Date.now(),
+      };
+      setMessages(prevMessages => [...prevMessages, assistantMessage]);
+    } catch (error) {
+      console.error('Error generating universal response:', error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "There was a problem communicating with the AI. Please try again.",
+      });
+      setMessages(messages);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied to clipboard!",
+      description: "The message has been copied.",
+    });
+  };
+
+  const handlePrint = (text: string) => {
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Print Conversation</title>
+            <style>
+              body { font-family: sans-serif; line-height: 1.5; color: #000; }
+              .message { margin-bottom: 1rem; padding: 1rem; border-radius: 0.5rem; background-color: #f1f5f9; }
+              .sender { font-weight: bold; margin-bottom: 0.5rem; }
+            </style>
+          </head>
+          <body>
+            <div class="message">
+              <div class="sender">Assistant</div>
+              <div>${text.replace(/\n/g, '<br>')}</div>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
+  return (
+    <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col h-full bg-transparent"
+    >
+        <div className="p-3 border-b border-border/20">
+            <form onSubmit={handleSubmit} className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Search for religious topics..."
+                disabled={isLoading}
+                autoComplete="off"
+                className="pl-10 pr-12 w-full bg-card/50 focus:bg-card"
+              />
+              <Button 
+                type="submit" 
+                disabled={isLoading || !input.trim()} 
+                size="icon" 
+                variant="ghost" 
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span className="sr-only">Send</span>
+              </Button>
+            </form>
+        </div>
+        <ScrollArea className="flex-1" ref={scrollAreaRef}>
+            <div className="p-4 sm:p-6 space-y-6">
+            {messages.length === 0 && !isLoading && (
+              <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
+                <Search className="w-16 h-16 mb-4" />
+                <h2 className="text-2xl font-semibold">Universal Chat</h2>
+                <p className="mt-2">
+                  Ask me anything about religious or historical topics.
+                </p>
+              </div>
+            )}
+            <AnimatePresence>
+            {messages.map((message) => (
+            <motion.div
+                key={message.id}
+                layout
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}
+                className={cn('flex flex-col gap-3 group', {
+                'items-end': message.sender === 'user',
+                'items-start': message.sender === 'avatar',
+                })}
+            >
+                <div
+                className={cn('flex items-start gap-3 w-full', {
+                    'justify-end': message.sender === 'user',
+                })}
+                >
+                {message.sender === 'user' && (
+                    <div
+                    dir="auto"
+                    className={cn(
+                        'transition-all duration-300 p-3 shadow-sm max-w-[80%]',
+                        'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
+                    )}
+                    >
+                    <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>
+                    </div>
+                )}
+                {message.sender === 'user' && (
+                    <div className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground rounded-full flex items-center justify-center">
+                    <User size={18}/>
+                    </div>
+                )}
+
+                {message.sender === 'avatar' && (
+                    <div
+                        dir="auto"
+                        className='text-card-foreground w-full'
+                    >
+                        <div className="prose prose-sm max-w-none text-justify dark:prose-invert">
+                            {renderFormattedText(message.text)}
+                        </div>
+                    </div>
+                )}
+                </div>
+                {message.sender === 'avatar' && (
+                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handleCopy(message.text)}>
+                    <Copy className="h-4 w-4 text-muted-foreground" />
+                    <span className="sr-only">Copy message</span>
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handlePrint(message.text)}>
+                    <Printer className="h-4 w-4 text-muted-foreground" />
+                    <span className="sr-only">Print message</span>
+                    </Button>
+                </div>
+                )}
+            </motion.div>
+            ))}
+            </AnimatePresence>
+            {isLoading && (
+            <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-start gap-3">
+                <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
+                    <Loader2 className="h-5 w-5 animate-spin text-primary"/>
+                </div>
+            </motion.div>
+            )}
+        </div>
+        </ScrollArea>
+    </motion.div>
+  );
+}
