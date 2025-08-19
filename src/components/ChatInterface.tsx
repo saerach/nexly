@@ -191,17 +191,17 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             transition={{ type: "spring", stiffness: 300, damping: 30, duration: 0.3 }}
             className="flex flex-col h-full bg-transparent"
         >
-          <div className="flex items-center p-4 border-b border-border/20 gap-4">
-             <UIAvatar className="h-12 w-12 border-2 border-primary/50">
+          <div className="flex items-center p-3 border-b border-border/20 gap-3">
+             <UIAvatar className="h-10 w-10 border-2 border-primary/50">
               <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
               <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
             </UIAvatar>
             <div className="flex-1">
-              <h2 className="font-semibold text-lg text-foreground mb-1">{avatar.name}</h2>
-              <p className="text-sm text-muted-foreground">{avatar.role}</p>
+              <h2 className="font-semibold text-base text-foreground">{avatar.name}</h2>
+              <p className="text-xs text-muted-foreground">{avatar.role}</p>
             </div>
           </div>
-          <div className="p-4 border-b border-border/20">
+          <div className="p-3 border-b border-border/20">
             <form onSubmit={handleSubmit} className="relative w-full">
               <Input
                 value={input}
