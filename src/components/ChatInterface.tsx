@@ -113,14 +113,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
           <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
         </UIAvatar>
-        <div className="flex-shrink-0">
-          <h2 className="font-semibold text-lg text-foreground">{avatar.name}</h2>
-        </div>
-        <form onSubmit={handleSubmit} className="flex gap-2 w-full">
+        <div className="flex-1">
+          <h2 className="font-semibold text-lg text-foreground mb-1">{avatar.name}</h2>
+          <form onSubmit={handleSubmit} className="flex gap-2 w-full">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Message ${avatar.name}...`}
+              placeholder="Talk to me..."
               disabled={isLoading}
               autoComplete="off"
             />
@@ -129,6 +128,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <span className="sr-only">Send</span>
             </Button>
           </form>
+        </div>
       </div>
       <ScrollArea className="flex-1 p-4 bg-muted/20" ref={scrollAreaRef}>
         <div className="space-y-6">
