@@ -175,7 +175,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   return (
     <AnimatePresence>
       {!avatar ? (
-         <div className="flex flex-col items-center justify-center h-[60vh] text-center p-8 bg-transparent">
+         <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-transparent">
           <Bot className="w-16 h-16 text-muted-foreground mb-4" />
           <h2 className="text-2xl font-semibold text-foreground">Select an Avatar</h2>
           <p className="text-muted-foreground mt-2">
@@ -189,7 +189,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: -50 }}
             transition={{ type: "spring", stiffness: 300, damping: 30, duration: 0.3 }}
-            className="flex flex-col h-[60vh] bg-transparent"
+            className="flex flex-col h-full bg-transparent"
         >
           <div className="flex items-center p-4 border-b border-border/20 gap-4">
              <UIAvatar className="h-12 w-12 border-2 border-primary/50">
@@ -248,7 +248,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                         'transition-all duration-300 p-3 shadow-sm',
                         message.sender === 'user'
                           ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg max-w-max'
-                          : 'text-card-foreground rounded-bl-sm w-full'
+                          : 'text-card-foreground w-full'
                       )}
                     >
                       <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>

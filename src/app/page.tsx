@@ -17,11 +17,11 @@ export default function Home() {
     <motion.main 
       layout 
       className={cn(
-        "flex w-full flex-col items-center text-foreground transition-all duration-500 ease-in-out overflow-hidden",
-        selectedAvatar ? 'justify-start min-h-screen' : 'justify-center min-h-screen'
+        "flex w-full flex-col items-center text-foreground transition-all duration-500 ease-in-out min-h-screen",
+        selectedAvatar ? 'justify-start' : 'justify-center'
       )}
     >
-      <div className="w-full max-w-5xl mx-auto p-4 md:p-8">
+      <div className="w-full max-w-5xl mx-auto p-4 md:p-8 flex-grow flex flex-col">
         <motion.div layout>
           <header className="text-center mb-8">
             <h1 className="text-4xl md:text-5xl font-bold font-ubuntu tracking-tight text-shine">
@@ -48,12 +48,13 @@ export default function Home() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 50, scale: 0.9 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="flex-grow flex flex-col"
             >
-              <Separator className="my-8 bg-border" />
+              <Separator className="my-4 bg-border" />
               
-              <section className="w-full">
-                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border">
-                  <CardContent className="p-0">
+              <section className="w-full flex-grow flex flex-col">
+                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                  <CardContent className="p-0 h-full">
                     <ChatInterface key={selectedAvatar?.id} avatar={selectedAvatar} />
                   </CardContent>
                 </Card>
@@ -62,6 +63,9 @@ export default function Home() {
           )}
         </AnimatePresence>
       </div>
+       <footer className="w-full text-center p-4 text-muted-foreground text-sm">
+        AL-AHMADI TECHNOLOGY COPYRIGHT 2025
+      </footer>
     </motion.main>
   );
 }
