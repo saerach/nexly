@@ -27,32 +27,30 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
 
 const renderFormattedText = (text: string): ReactNode[] => {
   const elements: ReactNode[] = [];
-  let lastIndex = 0;
 
-  // Split by newlines to handle paragraphs first
+  // Regex to match both **word** and *word*
+  const boldRegex = /(\*\*|_)(.*?)\1/g;
+  
   const paragraphs = text.split('\n');
 
   paragraphs.forEach((paragraph, pIndex) => {
-    // Then, process for bolding within each paragraph
-    const boldRegex = /\*\*(.*?)\*\*/g;
-    let match;
-    let lastBoldIndex = 0;
-
+    let lastIndex = 0;
     const paragraphElements: ReactNode[] = [];
+    let match;
 
     while ((match = boldRegex.exec(paragraph)) !== null) {
       // Add text before the bold part
-      if (match.index > lastBoldIndex) {
-        paragraphElements.push(paragraph.substring(lastBoldIndex, match.index));
+      if (match.index > lastIndex) {
+        paragraphElements.push(paragraph.substring(lastIndex, match.index));
       }
       // Add the bold part
-      paragraphElements.push(<strong key={`${pIndex}-${lastBoldIndex}`}>{match[1]}</strong>);
-      lastBoldIndex = boldRegex.lastIndex;
+      paragraphElements.push(<strong key={`${pIndex}-${lastIndex}`}>{match[2]}</strong>);
+      lastIndex = boldRegex.lastIndex;
     }
 
     // Add any remaining text after the last bold part
-    if (lastBoldIndex < paragraph.length) {
-      paragraphElements.push(paragraph.substring(lastBoldIndex));
+    if (lastIndex < paragraph.length) {
+      paragraphElements.push(paragraph.substring(lastIndex));
     }
     
     // Wrap the processed paragraph in a span and add a <br> if it's not the last one
@@ -66,7 +64,6 @@ const renderFormattedText = (text: string): ReactNode[] => {
   
   return elements;
 };
-
 
 export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const { toast } = useToast();
@@ -83,6 +80,11 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     // Scroll to bottom when messages change
@@ -162,7 +164,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           <head>
             <title>Print Conversation with ${avatarName}</title>
             <style>
-              body { font-family: sans-serif; line-height: 1.5; }
+              body { font-family: sans-serif; line-height: 1.5; color: #000; }
               .message { margin-bottom: 1rem; padding: 1rem; border-radius: 0.5rem; background-color: #f1f5f9; }
               .sender { font-weight: bold; margin-bottom: 0.5rem; }
             </style>
@@ -184,7 +186,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   return (
     <AnimatePresence>
       {!avatar ? (
-         <div className="flex flex-col items-center justify-center h-[60vh] text-center p-8 bg-muted/50">
+         <div className="flex flex-col items-center justify-center h-[60vh] text-center p-8 bg-transparent">
           <Bot className="w-16 h-16 text-muted-foreground mb-4" />
           <h2 className="text-2xl font-semibold text-foreground">Select an Avatar</h2>
           <p className="text-muted-foreground mt-2">
@@ -198,37 +200,30 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: -50 }}
             transition={{ type: "spring", stiffness: 300, damping: 30, duration: 0.3 }}
-            className="flex flex-col h-[60vh]"
+            className="flex flex-col h-[60vh] bg-transparent"
         >
-          <div className="flex items-start p-4 border-b border-border gap-4">
-            <UIAvatar className="h-10 w-10">
+          <div className="flex items-center p-4 border-b border-border/20 gap-4">
+             <UIAvatar className="h-12 w-12 border-2 border-primary/50">
               <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
               <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
             </UIAvatar>
             <div className="flex-1">
               <h2 className="font-semibold text-lg text-foreground mb-1">{avatar.name}</h2>
-              <form onSubmit={handleSubmit} className="flex gap-2 w-full">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Talk to me..."
-                  disabled={isLoading}
-                  autoComplete="off"
-                />
-                <Button type="submit" disabled={isLoading || !input.trim()} size="icon" variant="default">
-                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  <span className="sr-only">Send</span>
-                </Button>
-              </form>
+              <p className="text-sm text-muted-foreground truncate">{avatar.role}</p>
             </div>
           </div>
-          <ScrollArea className="flex-1 p-4 bg-muted/20" ref={scrollAreaRef}>
-            <div className="space-y-6">
-              {messages.map((message) => (
-                <div
+          <ScrollArea className="flex-1" ref={scrollAreaRef}>
+             <div className="p-4 sm:p-6 space-y-6">
+              {isMounted && messages.map((message) => (
+                <motion.div
                   key={message.id}
-                  className={cn('flex flex-col items-start gap-3 group', {
+                  layout
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}
+                  className={cn('flex flex-col gap-3 group', {
                     'items-end': message.sender === 'user',
+                    'items-start': message.sender === 'avatar',
                   })}
                 >
                   <div
@@ -245,13 +240,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'max-w-[95%] p-4 rounded-lg shadow-md',
+                        'max-w-[95%] p-4 rounded-xl shadow-md transition-all duration-300',
                         message.sender === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-card text-card-foreground'
+                          ? 'bg-primary text-primary-foreground rounded-br-none'
+                          : 'bg-card text-card-foreground rounded-bl-none'
                       )}
                     >
-                      <p className="text-base break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
+                      <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
                     </div>
                     {message.sender === 'user' && (
                       <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
@@ -271,10 +266,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                       </Button>
                     </div>
                   )}
-                </div>
+                </motion.div>
               ))}
               {isLoading && (
-                <div className="flex items-start gap-3">
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-start gap-3">
                   <UIAvatar className="h-8 w-8 flex-shrink-0">
                       <AvatarImage src={avatar.image} alt={avatar.name} />
                       <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
@@ -282,12 +280,30 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                       <Loader2 className="h-5 w-5 animate-spin text-primary"/>
                   </div>
-                </div>
+                </motion.div>
               )}
             </div>
           </ScrollArea>
+           <div className="p-4 border-t border-border/20">
+            <form onSubmit={handleSubmit} className="flex gap-2 w-full">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Talk to me..."
+                disabled={isLoading}
+                autoComplete="off"
+                className="flex-1 bg-card/50 focus:bg-card"
+              />
+              <Button type="submit" disabled={isLoading || !input.trim()} size="icon" variant="default">
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span className="sr-only">Send</span>
+              </Button>
+            </form>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
+
+    
