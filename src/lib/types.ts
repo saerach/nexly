@@ -4,6 +4,7 @@ export interface Avatar {
   role: string;
   image: string;
   dataAiHint?: string;
+  identityContext: string;
 }
 
 export interface Message {

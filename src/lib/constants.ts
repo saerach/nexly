@@ -7,6 +7,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/f2d5a3/4a2e00.png',
     dataAiHint: 'cleopatra queen',
     role: 'I will not be triumphed over.',
+    identityContext: 'Cleopatra VII Philopator (lived 69–30 BC)',
   },
   {
     id: 'benjamin-franklin',
@@ -14,6 +15,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/c0d6e4/2a3a4a.png',
     dataAiHint: 'Benjamin Franklin',
     role: 'Well done is better than well said.',
+    identityContext: 'Benjamin Franklin (lived 1706–1790)',
   },
   {
     id: 'socrates',
@@ -21,6 +23,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/e0e0e0/333333.png',
     dataAiHint: 'socrates philosopher',
     role: 'The only true wisdom is in knowing you know nothing.',
+    identityContext: 'Socrates (lived c. 470–399 BC)',
   },
   {
     id: 'marco-polo',
@@ -28,6 +31,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/d4a787/5b3a29.png',
     dataAiHint: 'marco polo explorer',
     role: 'I have not told half of what I saw.',
+    identityContext: 'Marco Polo (lived 1254–1324)',
   },
   {
     id: 'ibn-khaldun',
@@ -35,6 +39,7 @@ export const AVATARS: Avatar[] = [
     image: '/images/ibn-khaldun.png',
     dataAiHint: 'Ibn Khaldun philosopher',
     role: 'The past is a lesson for the future.',
+    identityContext: 'Ibn Khaldun (lived 1332–1406)',
   },
   {
     id: 'al-khawarizmi',
@@ -42,6 +47,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/a3d1f2/2c3e50.png',
     dataAiHint: 'Al-Khawarizmi mathematician',
     role: 'The father of algebra.',
+    identityContext: 'Muhammad ibn Musa al-Khwarizmi (lived c. 780 – c. 850)',
   },
   {
     id: 'ibn-sina',
@@ -49,6 +55,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/b0c4de/2e3b4e.png',
     dataAiHint: 'Ibn Sina physician',
     role: 'The most famous physician and philosopher of his time.',
+    identityContext: 'Abu Ali Sina (known as Avicenna in the West) (lived c. 980 – 1037)',
   },
   {
     id: 'jabir-ibn-hayyan',
@@ -56,5 +63,6 @@ export const AVATARS: Avatar[] = [
     image: 'https://placehold.co/300x300/f2a3a3/5e2e2e.png',
     dataAiHint: 'Jabir ibn Hayyan chemist',
     role: 'The father of Chemistry.',
+    identityContext: 'Abu Musa Jabir ibn Hayyan (lived c. 721 – c. 815)',
   },
 ];

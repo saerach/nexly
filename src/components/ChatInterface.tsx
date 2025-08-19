@@ -120,6 +120,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       const chatHistoryForAI = formatChatHistoryForAI(newMessages);
       const response = await generateAvatarResponse({
         avatarRole: avatar.role,
+        identityContext: avatar.identityContext,
         chatHistory: chatHistoryForAI,
         userInput: input,
       });
@@ -209,28 +210,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <p className="text-sm text-muted-foreground truncate">{avatar.role}</p>
             </div>
           </div>
-          <div className="p-4 border-b border-border/20">
-            <form onSubmit={handleSubmit} className="relative w-full">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Talk to me..."
-                disabled={isLoading}
-                autoComplete="off"
-                className="pr-12 w-full bg-card/50 focus:bg-card"
-              />
-              <Button 
-                type="submit" 
-                disabled={isLoading || !input.trim()} 
-                size="icon" 
-                variant="ghost" 
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-              >
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                <span className="sr-only">Send</span>
-              </Button>
-            </form>
-          </div>
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
              <div className="p-4 sm:p-6 space-y-6">
               {isMounted && messages.map((message) => (
@@ -250,12 +229,18 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                       'justify-end': message.sender === 'user',
                     })}
                   >
+                    {message.sender === 'avatar' && (
+                       <UIAvatar className="h-8 w-8 flex-shrink-0">
+                        <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
+                        <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                      </UIAvatar>
+                    )}
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm',
+                        'transition-all duration-300 p-3 shadow-sm w-full max-w-3xl',
                         message.sender === 'user'
-                          ? 'bg-muted text-muted-foreground rounded-tr-sm rounded-lg'
+                          ? 'bg-primary text-primary-foreground rounded-tr-sm rounded-lg'
                           : 'bg-card text-card-foreground rounded-bl-sm rounded-lg'
                       )}
                     >
@@ -286,6 +271,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-start gap-3">
+                   <UIAvatar className="h-8 w-8 flex-shrink-0">
+                      <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
+                      <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                  </UIAvatar>
                   <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                       <Loader2 className="h-5 w-5 animate-spin text-primary"/>
                   </div>
@@ -293,6 +282,28 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               )}
             </div>
           </ScrollArea>
+          <div className="p-4 border-t border-border/20">
+            <form onSubmit={handleSubmit} className="relative w-full">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Talk to me..."
+                disabled={isLoading}
+                autoComplete="off"
+                className="pr-12 w-full bg-card/50 focus:bg-card"
+              />
+              <Button 
+                type="submit" 
+                disabled={isLoading || !input.trim()} 
+                size="icon" 
+                variant="ghost" 
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span className="sr-only">Send</span>
+              </Button>
+            </form>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
