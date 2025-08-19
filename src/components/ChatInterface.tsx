@@ -201,7 +201,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <p className="text-xs text-muted-foreground">{avatar.role}</p>
             </div>
           </div>
-          <div className="p-3 border-b border-border/20">
+          <div className="px-3 py-2 border-b border-border/20">
             <form onSubmit={handleSubmit} className="relative w-full">
               <Input
                 value={input}
