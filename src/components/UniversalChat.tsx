@@ -274,7 +274,6 @@ export default function UniversalChat() {
           {messages.length === 0 && !isLoading && (
             <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
               <div className="w-16 h-16 mb-4" />
-              <h2 className="text-2xl font-semibold">Universal Chat</h2>
               <p className="mt-2">
                 Ask me anything about religious or historical topics.
               </p>
