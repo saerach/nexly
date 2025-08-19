@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -147,7 +148,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               )}
               <div
                 className={cn(
-                  'max-w-md md:max-w-lg lg:max-w-2xl p-4 rounded-lg shadow-md',
+                  'max-w-xl md:max-w-2xl lg:max-w-4xl p-4 rounded-lg shadow-md',
                   message.sender === 'user'
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-card text-card-foreground'
