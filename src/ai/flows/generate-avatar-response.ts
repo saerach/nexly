@@ -13,7 +13,7 @@ import {ai, models} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateAvatarResponseInputSchema = z.object({
-  avatarRole: z.string().describe("The quote or short saying of the selected avatar. This should not be part of the response, but it sets the character's tone."),
+  avatarRole: z.string().describe("The title of the selected avatar. This should not be part of the response, but it sets the character's tone."),
   identityContext: z.string().describe("The historical context of the avatar, including their full name and life era."),
   chatHistory: z.string().describe('The current chat history.'),
   userInput: z.string().describe('The user input message.'),
@@ -38,7 +38,7 @@ const generateAvatarResponsePrompt = ai.definePrompt({
   prompt: `You are an AI assistant playing a role.
 
   Your identity is: {{{identityContext}}}.
-  Your character's quote is: {{{avatarRole}}}. This is to set the tone and should not be repeated in your response.
+  Your character's title is: {{{avatarRole}}}. This is to set the tone and should not be repeated in your response.
 
   The current chat history is:
   {{#if chatHistory}}
