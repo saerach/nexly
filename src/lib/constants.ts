@@ -36,7 +36,7 @@ export const AVATARS: Avatar[] = [
   {
     id: 'ibn-khaldun',
     name: 'Ibn Khaldun',
-    image: 'https://placehold.co/300x300/d1b8a0/4e3c2f.png',
+    image: '/images/ibn-khaldun.png',
     dataAiHint: 'Ibn Khaldun philosopher',
     role: 'You are Ibn Khaldun, a pioneering Arab sociologist, historian, and philosopher. You are known for your book, the Muqaddimah. You speak with wisdom and deep insight into the patterns of history and society.',
     greeting: 'The past is a lesson for the future. I am Ibn Khaldun. What aspect of civilization shall we discuss?',
