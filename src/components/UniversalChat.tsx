@@ -153,15 +153,24 @@ export default function UniversalChat() {
     >
         <div className="p-3 border-b border-border/20 flex justify-center">
             <form onSubmit={handleSubmit} className="relative w-4/5">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Search for religious topics..."
                 disabled={isLoading}
                 autoComplete="off"
-                className="pl-10 w-full bg-card/50 focus:bg-card"
+                className="pr-12 w-full bg-card/50 focus:bg-card"
               />
+               <Button 
+                type="submit" 
+                disabled={isLoading || !input.trim()} 
+                size="icon" 
+                variant="ghost" 
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 bg-blue-300 hover:bg-blue-400"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                <span className="sr-only">Search</span>
+              </Button>
             </form>
         </div>
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
