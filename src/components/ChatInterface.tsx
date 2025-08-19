@@ -261,7 +261,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                       className={cn(
                         'transition-all duration-300',
                         message.sender === 'user'
-                          ? 'bg-primary text-primary-foreground p-3 rounded-lg shadow-sm'
+                          ? 'bg-muted text-muted-foreground p-3 rounded-lg shadow-sm'
                           : 'text-card-foreground'
                       )}
                     >
