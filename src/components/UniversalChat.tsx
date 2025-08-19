@@ -120,12 +120,13 @@ export default function UniversalChat() {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       const recognition = new SpeechRecognition();
       
-      recognition.continuous = true;
+      recognition.continuous = true; // Keep listening
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
+      let finalTranscript = '';
+
       recognition.onresult = (event: any) => {
-        let finalTranscript = '';
         let interimTranscript = '';
 
         for (let i = event.resultIndex; i < event.results.length; ++i) {
@@ -135,17 +136,18 @@ export default function UniversalChat() {
             interimTranscript += event.results[i][0].transcript;
           }
         }
-
-        setInput(interimTranscript);
-
+        
+        setInput(finalTranscript + interimTranscript);
+        
         if (finalTranscript.trim()) {
-          handleSendMessage(finalTranscript.trim());
+            handleSendMessage(finalTranscript.trim());
+            finalTranscript = ''; // Reset for next utterance
         }
       };
       
       recognition.onerror = (event: any) => {
-        if (event.error === 'aborted' || event.error === 'no-speech') {
-          console.warn('Speech recognition stopped.');
+        if (event.error === 'aborted' || event.error === 'no-speech' || event.error === 'network') {
+          console.warn('Speech recognition stopped or network issue.', event.error);
           return;
         }
         console.error("Speech recognition error", event.error);
@@ -158,8 +160,8 @@ export default function UniversalChat() {
       };
 
       recognition.onend = () => {
-        // This will be called when recognition is manually stopped or on some errors.
-        setIsRecording(false);
+        // In continuous mode, onend is called when stop() is called.
+        // We only want to set recording to false when the user manually stops it.
       };
       
       recognitionRef.current = recognition;
@@ -374,7 +376,7 @@ export default function UniversalChat() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={isRecording ? "Listening..." : "Search for religious topics..."}
-                disabled={isLoading || isRecording}
+                disabled={isLoading}
                 autoComplete="off"
                 className="pr-24 w-full bg-card/50 focus:bg-card"
               />
@@ -423,5 +425,3 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
-
-    
