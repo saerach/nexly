@@ -62,11 +62,12 @@ export default function UniversalChat() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const finalTranscriptRef = useRef('');
-
+  
   const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
     if (!text.trim() && !photo) return;
     setIsLoading(true);
+    setInput('');
+    setPhotoDataUri(null);
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -76,13 +77,12 @@ export default function UniversalChat() {
       photoDataUri: photo || undefined,
     };
     
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
-    setInput('');
-    setPhotoDataUri(null);
+    // Use a function for setMessages to ensure we have the latest state
+    setMessages(prevMessages => [...prevMessages, userMessage]);
 
     try {
-      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+      // Pass the latest messages to the AI
+      const chatHistoryForAI = formatChatHistoryForAI([...messages, userMessage]);
       const response = await generateUniversalResponse({
         chatHistory: chatHistoryForAI,
         userInput: text,
@@ -103,6 +103,7 @@ export default function UniversalChat() {
         title: "Oh no! Something went wrong.",
         description: "There was a problem communicating with the AI. Please try again.",
       });
+      // Revert to previous state on error
       setMessages(messages);
     } finally {
       setIsLoading(false);
@@ -115,28 +116,36 @@ export default function UniversalChat() {
   };
   
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
-      const recognition = new (window as any).webkitSpeechRecognition();
+    if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
       recognition.onresult = (event: any) => {
+        let finalTranscript = '';
         let interimTranscript = '';
-        finalTranscriptRef.current = '';
+
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
-            finalTranscriptRef.current += event.results[i][0].transcript;
+            finalTranscript += event.results[i][0].transcript;
           } else {
             interimTranscript += event.results[i][0].transcript;
           }
         }
-        setInput(finalTranscriptRef.current + interimTranscript);
+
+        setInput(interimTranscript);
+
+        if (finalTranscript.trim()) {
+          handleSendMessage(finalTranscript.trim());
+        }
       };
       
       recognition.onerror = (event: any) => {
         if (event.error === 'aborted' || event.error === 'no-speech') {
-          console.warn('Speech recognition aborted or no speech detected.');
+          console.warn('Speech recognition stopped.');
           return;
         }
         console.error("Speech recognition error", event.error);
@@ -149,17 +158,13 @@ export default function UniversalChat() {
       };
 
       recognition.onend = () => {
+        // This will be called when recognition is manually stopped or on some errors.
         setIsRecording(false);
-        if (finalTranscriptRef.current.trim()) {
-            handleSendMessage(finalTranscriptRef.current.trim(), photoDataUri);
-        }
-        finalTranscriptRef.current = '';
       };
       
       recognitionRef.current = recognition;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast, photoDataUri, handleSendMessage]);
+  }, [toast, handleSendMessage]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -171,22 +176,27 @@ export default function UniversalChat() {
   }, [messages]);
 
   const handleMicClick = () => {
-    if (isRecording) {
-      recognitionRef.current?.stop();
-      setIsRecording(false);
-    } else {
-      if (!recognitionRef.current) {
-         toast({
-          variant: "destructive",
-          title: "Browser Not Supported",
-          description: "Your browser does not support voice recognition.",
+    if (!recognitionRef.current) {
+        toast({
+        variant: "destructive",
+        title: "Browser Not Supported",
+        description: "Your browser does not support voice recognition.",
         });
         return;
-      }
+    }
+
+    if (isRecording) {
       try {
-        finalTranscriptRef.current = '';
+        recognitionRef.current.stop();
+      } catch (e) {
+        console.error("Error stopping recognition:", e)
+      }
+      setIsRecording(false);
+    } else {
+      try {
         setInput('');
-        recognitionRef.current?.start();
+        setPhotoDataUri(null);
+        recognitionRef.current.start();
         setIsRecording(true);
       } catch (e: any) {
         if (e.name !== 'InvalidStateError') {
@@ -363,8 +373,8 @@ export default function UniversalChat() {
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Search for religious topics..."
-                disabled={isLoading}
+                placeholder={isRecording ? "Listening..." : "Search for religious topics..."}
+                disabled={isLoading || isRecording}
                 autoComplete="off"
                 className="pr-24 w-full bg-card/50 focus:bg-card"
               />
@@ -375,6 +385,7 @@ export default function UniversalChat() {
                     size="icon" 
                     className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
+                    disabled={isLoading}
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
@@ -384,6 +395,7 @@ export default function UniversalChat() {
                     size="icon" 
                     className="h-8 w-8"
                     onClick={handleImageClick}
+                    disabled={isLoading || isRecording}
                   >
                     <ImageIcon className="h-4 w-4" />
                   </Button>
@@ -396,7 +408,7 @@ export default function UniversalChat() {
                   />
                   <Button 
                     type="submit" 
-                    disabled={isLoading || (!input.trim() && !photoDataUri)} 
+                    disabled={isLoading || isRecording || (!input.trim() && !photoDataUri)} 
                     size="icon" 
                     variant="ghost" 
                     className="h-8 w-8 bg-blue-300 hover:bg-blue-400"
@@ -411,3 +423,5 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
+
+    
