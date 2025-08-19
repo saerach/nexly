@@ -8,7 +8,7 @@
  * - GenerateAvatarResponseOutput - The return type for the generateAvatarResponse function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, models} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateAvatarResponseInputSchema = z.object({
@@ -58,7 +58,19 @@ const generateAvatarResponseFlow = ai.defineFlow(
     outputSchema: GenerateAvatarResponseOutputSchema,
   },
   async input => {
-    const {output} = await generateAvatarResponsePrompt(input);
-    return output!;
+    for (const model of models) {
+      try {
+        const {output} = await generateAvatarResponsePrompt(input, {model});
+        return output!;
+      } catch (e: any) {
+        if (e.message?.includes('503')) {
+          console.warn(`Model ${model} is overloaded, trying next model.`);
+          continue; // Try the next model
+        }
+        // For other errors, re-throw them
+        throw e;
+      }
+    }
+    throw new Error('All models are currently overloaded. Please try again later.');
   }
 );
