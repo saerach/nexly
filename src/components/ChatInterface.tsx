@@ -83,11 +83,54 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       if (storedMessages) {
         setMessages(JSON.parse(storedMessages));
       } else {
-        setMessages([]);
+        setMessages([]); // Clear messages for new avatar
+        const stretchTest = async () => {
+          if (!avatar) return;
+
+          setIsLoading(true);
+          const userMessage: Message = {
+            id: `user-${Date.now()}`,
+            text: "What do you consider your greatest contribution to humanity, and what is your vision for the future?",
+            sender: 'user',
+            timestamp: Date.now(),
+          };
+
+          const newMessages = [userMessage];
+          setMessages(newMessages);
+
+          try {
+            const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+            const response = await generateAvatarResponse({
+              avatarRole: avatar.role,
+              identityContext: avatar.identityContext,
+              chatHistory: chatHistoryForAI,
+              userInput: userMessage.text,
+            });
+
+            const avatarMessage: Message = {
+              id: `avatar-${Date.now()}`,
+              text: response.response,
+              sender: 'avatar',
+              timestamp: Date.now(),
+            };
+            setMessages(prevMessages => [...prevMessages, avatarMessage]);
+          } catch (error) {
+            console.error('Error generating initial avatar response:', error);
+            toast({
+              variant: "destructive",
+              title: "Oh no! Something went wrong.",
+              description: "There was a problem communicating with the AI. Please try again.",
+            });
+            setMessages([]);
+          } finally {
+            setIsLoading(false);
+          }
+        };
+        stretchTest();
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [avatar, localStorageKey]);
+  }, [avatar]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
