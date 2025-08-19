@@ -34,7 +34,7 @@ export default function AvatarCarousel({
     >
       <CarouselContent className="-ml-4">
         {avatars.map((avatar) => (
-          <CarouselItem key={avatar.id} className="md:basis-1/2 lg:basis-1/3 pl-8">
+          <CarouselItem key={avatar.id} className="basis-1/2 md:basis-1/2 lg:basis-1/3 pl-4">
             <div className="p-1 h-full">
               <Card
                 className={cn(
