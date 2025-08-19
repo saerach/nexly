@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, ReactNode } from 'react';
 import type { Avatar, Message } from '@/lib/types';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
@@ -24,6 +24,24 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
     .map(msg => `${msg.sender === 'user' ? 'User' : 'Avatar'}: ${msg.text}`)
     .join('\n');
 };
+
+const renderFormattedText = (text: string): ReactNode => {
+    const parts = text.split(/(\*\*.*?\*\*)/g);
+    return parts.map((part, index) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
+            return <strong key={index}>{part.slice(2, -2)}</strong>;
+        }
+        // Replace newline characters with <br> tags for paragraphs
+        const lines = part.split('\n').map((line, lineIndex) => (
+            <span key={lineIndex}>
+                {line}
+                {lineIndex < part.split('\n').length - 1 && <br />}
+            </span>
+        ));
+        return <span key={index}>{lines}</span>;
+    });
+};
+
 
 export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const { toast } = useToast();
@@ -202,13 +220,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'max-w-[95%] p-4 rounded-lg shadow-md whitespace-pre-wrap',
+                        'max-w-[95%] p-4 rounded-lg shadow-md',
                         message.sender === 'user'
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-card text-card-foreground'
                       )}
                     >
-                      <p className="text-base break-words leading-relaxed text-justify">{message.text}</p>
+                      <p className="text-base break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
                     </div>
                     {message.sender === 'user' && (
                       <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">

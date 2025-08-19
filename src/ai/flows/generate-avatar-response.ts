@@ -48,7 +48,7 @@ const generateAvatarResponsePrompt = ai.definePrompt({
 
   Based on your role and the chat history, generate a response to the user input. The response should be in character for the avatar. Your response should be comprehensive and detailed, without any word limit, as it will be used for research purposes.
   
-  Please format your response using paragraphs, numbered lists, and bullet points where appropriate to improve readability.
+  Please format your response using paragraphs, numbered lists, and bullet points where appropriate to improve readability. Use markdown for bolding by wrapping text in double asterisks, like **this**.
 
   Response:`,
 });
