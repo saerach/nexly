@@ -259,10 +259,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm max-w-xl',
+                        'transition-all duration-300 p-3 shadow-sm max-w-3xl',
                         message.sender === 'user'
-                          ? 'bg-muted text-muted-foreground rounded-tl-lg rounded-tr-sm rounded-br-lg rounded-bl-lg'
-                          : 'bg-card text-card-foreground rounded-tl-lg rounded-tr-lg rounded-br-lg rounded-bl-sm'
+                          ? 'bg-muted text-muted-foreground rounded-tr-sm rounded-lg'
+                          : 'bg-card text-card-foreground rounded-bl-sm rounded-lg'
                       )}
                     >
                       <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
