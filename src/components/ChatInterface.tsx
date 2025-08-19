@@ -202,7 +202,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'max-w-[85%] p-4 rounded-lg shadow-md whitespace-pre-wrap',
+                        'max-w-[95%] p-4 rounded-lg shadow-md whitespace-pre-wrap',
                         message.sender === 'user'
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-card text-card-foreground'
@@ -248,5 +248,3 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
-
-    
