@@ -32,7 +32,7 @@ export default function Home() {
             </p>
           </header>
 
-          <section className="mb-4">
+          <section className="mb-2">
             <AvatarCarousel
               avatars={AVATARS}
               selectedAvatar={selectedAvatar}
