@@ -108,15 +108,15 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
 
   return (
     <div className="flex flex-col h-[60vh]">
-      <div className="flex items-center p-4 border-b border-border">
+      <div className="flex items-center p-4 border-b border-border gap-4">
         <UIAvatar className="h-10 w-10">
           <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
           <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
         </UIAvatar>
-        <div className="ml-4">
+        <div className="flex-shrink-0">
           <h2 className="font-semibold text-lg text-foreground">{avatar.name}</h2>
         </div>
-        <form onSubmit={handleSubmit} className="flex gap-2 ml-auto w-1/2">
+        <form onSubmit={handleSubmit} className="flex gap-2 w-full">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
