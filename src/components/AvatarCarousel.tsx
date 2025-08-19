@@ -44,18 +44,18 @@ export default function AvatarCarousel({
                 )}
                 onClick={() => onSelectAvatar(avatar)}
               >
-                <CardContent className="flex flex-col items-center justify-center p-6 aspect-square">
-                  <div className="w-32 h-32 md:w-40 md:h-40 relative mb-4">
+                <CardContent className="flex flex-col items-center justify-center p-4 aspect-square">
+                  <div className="w-24 h-24 md:w-32 md:h-32 relative mb-3">
                     <Image
                       src={avatar.image}
                       alt={avatar.name}
                       fill
                       className="rounded-full object-cover border-4 border-muted"
                       data-ai-hint={avatar.dataAiHint}
-                      sizes="(max-width: 768px) 128px, 160px"
+                      sizes="(max-width: 768px) 96px, 128px"
                     />
                   </div>
-                  <CardTitle className="text-xl font-headline">{avatar.name}</CardTitle>
+                  <CardTitle className="text-lg font-headline">{avatar.name}</CardTitle>
                 </CardContent>
               </Card>
             </div>
