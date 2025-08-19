@@ -68,14 +68,14 @@ const generateAvatarResponseFlow = ai.defineFlow(
         const {output} = await generateAvatarResponsePrompt(input, {model});
         return output!;
       } catch (e: any) {
-        if (e.message?.includes('503')) {
-          console.warn(`Model ${model} is overloaded, trying next model.`);
+        if (e.message?.includes('503') || e.message?.includes('429')) {
+          console.warn(`Model ${model} is unavailable, trying next model. Error: ${e.message}`);
           continue; // Try the next model
         }
         // For other errors, re-throw them
         throw e;
       }
     }
-    throw new Error('All models are currently overloaded. Please try again later.');
+    throw new Error('All models are currently unavailable. Please try again later.');
   }
 );
