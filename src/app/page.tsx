@@ -6,7 +6,6 @@ import { AVATARS } from '@/lib/constants';
 import AvatarCarousel from '@/components/AvatarCarousel';
 import ChatInterface from '@/components/ChatInterface';
 import { Card, CardContent } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +20,7 @@ export default function Home() {
         selectedAvatar ? 'justify-start' : 'justify-center'
       )}
     >
-      <div className="w-full max-w-5xl mx-auto p-4 md:p-8 flex-grow flex flex-col">
+      <div className="w-full max-w-5xl mx-auto p-4 md:p-8 flex-grow flex flex-col min-h-0">
         <motion.div layout>
           <header className="text-center mb-4">
             <h1 className="text-4xl md:text-5xl font-bold font-ubuntu tracking-tight text-shine">
@@ -50,8 +49,6 @@ export default function Home() {
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="flex-grow flex flex-col min-h-0"
             >
-              <Separator className="my-4 bg-border" />
-              
               <section className="w-full flex-grow flex flex-col min-h-0">
                 <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
                   <CardContent className="p-0 h-full">
