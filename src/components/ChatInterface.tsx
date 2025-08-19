@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useMemo, ReactNode } from 'react';
+import { useState, useRef, useEffect, ReactNode } from 'react';
 import type { Avatar, Message } from '@/lib/types';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
@@ -27,7 +27,6 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
 const renderFormattedText = (text: string): ReactNode[] => {
   const elements: ReactNode[] = [];
 
-  // Regex to match both **word** and *word*
   const boldRegex = /(\*\*|\*)(.*?)\1/g;
   
   const paragraphs = text.split('\n');
@@ -38,21 +37,17 @@ const renderFormattedText = (text: string): ReactNode[] => {
     let match;
 
     while ((match = boldRegex.exec(paragraph)) !== null) {
-      // Add text before the bold part
       if (match.index > lastIndex) {
         paragraphElements.push(paragraph.substring(lastIndex, match.index));
       }
-      // Add the bold part
       paragraphElements.push(<strong key={`${pIndex}-${lastIndex}`}>{match[2]}</strong>);
       lastIndex = boldRegex.lastIndex;
     }
 
-    // Add any remaining text after the last bold part
     if (lastIndex < paragraph.length) {
       paragraphElements.push(paragraph.substring(lastIndex));
     }
     
-    // Wrap the processed paragraph in a span and add a <br> if it's not the last one
     elements.push(
       <span key={pIndex}>
         {paragraphElements}
@@ -68,9 +63,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const { toast } = useToast();
   const localStorageKey = avatar ? `chat-history-${avatar.id}` : '';
   
-  const initialMessages: Message[] = [];
-
-  const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, initialMessages);
+  const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, []);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -81,7 +74,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   }, []);
 
   useEffect(() => {
-    // Scroll to bottom when messages change
     if (scrollAreaRef.current) {
         const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
         if (viewport) {
@@ -94,10 +86,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     if (avatar && isMounted) {
       const stored = localStorage.getItem(localStorageKey);
       if (!stored || JSON.parse(stored).length === 0) {
-        setMessages(initialMessages);
+        setMessages([]);
       }
     }
-  }, [avatar, isMounted, localStorageKey, initialMessages, setMessages]);
+  }, [avatar, isMounted, localStorageKey, setMessages]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,7 +131,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         title: "Oh no! Something went wrong.",
         description: "There was a problem communicating with the AI. Please try again.",
       });
-       // remove the user message if AI fails
        setMessages(messages);
     } finally {
       setIsLoading(false);
@@ -210,6 +201,28 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <p className="text-sm text-muted-foreground truncate">{avatar.role}</p>
             </div>
           </div>
+          <div className="p-4 border-b border-border/20">
+            <form onSubmit={handleSubmit} className="relative w-full">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Talk to me..."
+                disabled={isLoading}
+                autoComplete="off"
+                className="pr-12 w-full bg-card/50 focus:bg-card"
+              />
+              <Button 
+                type="submit" 
+                disabled={isLoading || !input.trim()} 
+                size="icon" 
+                variant="ghost" 
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span className="sr-only">Send</span>
+              </Button>
+            </form>
+          </div>
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
              <div className="p-4 sm:p-6 space-y-6">
               {isMounted && messages.map((message) => (
@@ -229,19 +242,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                       'justify-end': message.sender === 'user',
                     })}
                   >
-                    {message.sender === 'avatar' && (
-                       <UIAvatar className="h-8 w-8 flex-shrink-0">
-                        <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
-                        <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-                      </UIAvatar>
-                    )}
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm w-full max-w-3xl',
+                        'transition-all duration-300 p-3 shadow-sm w-full',
                         message.sender === 'user'
-                          ? 'bg-primary text-primary-foreground rounded-tr-sm rounded-lg'
-                          : 'bg-card text-card-foreground rounded-bl-sm rounded-lg'
+                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
+                          : 'text-card-foreground rounded-bl-sm'
                       )}
                     >
                       <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
@@ -271,10 +278,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-start gap-3">
-                   <UIAvatar className="h-8 w-8 flex-shrink-0">
-                      <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
-                      <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-                  </UIAvatar>
                   <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                       <Loader2 className="h-5 w-5 animate-spin text-primary"/>
                   </div>
@@ -282,28 +285,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               )}
             </div>
           </ScrollArea>
-          <div className="p-4 border-t border-border/20">
-            <form onSubmit={handleSubmit} className="relative w-full">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Talk to me..."
-                disabled={isLoading}
-                autoComplete="off"
-                className="pr-12 w-full bg-card/50 focus:bg-card"
-              />
-              <Button 
-                type="submit" 
-                disabled={isLoading || !input.trim()} 
-                size="icon" 
-                variant="ghost" 
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-              >
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                <span className="sr-only">Send</span>
-              </Button>
-            </form>
-          </div>
         </motion.div>
       )}
     </AnimatePresence>
