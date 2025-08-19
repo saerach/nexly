@@ -250,157 +250,157 @@ export default function UniversalChat() {
         transition={{ duration: 0.3 }}
         className="flex flex-col h-full bg-transparent"
     >
-        <div className="p-3 border-b border-border/20 flex justify-center">
-             <form onSubmit={handleSubmit} className="relative w-4/5">
-              {photoDataUri && (
-                  <div className="relative mb-2">
-                    <Image src={photoDataUri} alt="Uploaded preview" width={80} height={80} className="rounded-md" />
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                      onClick={() => setPhotoDataUri(null)}
-                    >
-                      <span className="text-xs">X</span>
-                    </Button>
-                  </div>
-                )}
-              <div className="relative flex items-center">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Search for religious topics..."
-                  disabled={isLoading}
-                  autoComplete="off"
-                  className="pr-24 w-full bg-card/50 focus:bg-card"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
-                   <Button 
-                      type="button"
-                      variant="ghost" 
-                      size="icon" 
-                      className={cn("h-8 w-8", isRecording ? "text-red-500" : "")}
-                      onClick={handleMicClick}
-                    >
-                      <Mic className="h-4 w-4" />
-                    </Button>
-                    <Button 
-                      type="button"
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-8 w-8"
-                      onClick={handleImageClick}
-                    >
-                      <ImageIcon className="h-4 w-4" />
-                    </Button>
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageChange}
-                      className="hidden"
-                      accept="image/*"
-                    />
-                    <Button 
-                      type="submit" 
-                      disabled={isLoading || (!input.trim() && !photoDataUri)} 
-                      size="icon" 
-                      variant="ghost" 
-                      className="h-8 w-8 bg-blue-300 hover:bg-blue-400"
-                    >
-                      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                      <span className="sr-only">Search</span>
-                    </Button>
-                </div>
-              </div>
-            </form>
-        </div>
-        <ScrollArea className="flex-1" ref={scrollAreaRef}>
-            <div className="p-4 sm:p-6 space-y-6">
-            {messages.length === 0 && !isLoading && (
-              <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
-                <Search className="w-16 h-16 mb-4" />
-                <h2 className="text-2xl font-semibold">Universal Chat</h2>
-                <p className="mt-2">
-                  Ask me anything about religious or historical topics.
-                </p>
-              </div>
-            )}
-            <AnimatePresence>
-            {messages.map((message) => (
-            <motion.div
-                key={message.id}
-                layout
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}
-                className={cn('flex flex-col gap-3 group', {
-                'items-end': message.sender === 'user',
-                'items-start': message.sender === 'avatar',
-                })}
-            >
-                <div
-                className={cn('flex items-start gap-3 w-full', {
-                    'justify-end': message.sender === 'user',
-                })}
-                >
-                {message.sender === 'user' && (
-                    <div
-                    dir="auto"
-                    className={cn(
-                        'transition-all duration-300 p-3 shadow-sm max-w-[80%]',
-                        'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
+      <ScrollArea className="flex-1" ref={scrollAreaRef}>
+          <div className="p-4 sm:p-6 space-y-6">
+          {messages.length === 0 && !isLoading && (
+            <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
+              <Search className="w-16 h-16 mb-4" />
+              <h2 className="text-2xl font-semibold">Universal Chat</h2>
+              <p className="mt-2">
+                Ask me anything about religious or historical topics.
+              </p>
+            </div>
+          )}
+          <AnimatePresence>
+          {messages.map((message) => (
+          <motion.div
+              key={message.id}
+              layout
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20, transition: { duration: 0.2 } }}
+              className={cn('flex flex-col gap-3 group', {
+              'items-end': message.sender === 'user',
+              'items-start': message.sender === 'avatar',
+              })}
+          >
+              <div
+              className={cn('flex items-start gap-3 w-full', {
+                  'justify-end': message.sender === 'user',
+              })}
+              >
+              {message.sender === 'user' && (
+                  <div
+                  dir="auto"
+                  className={cn(
+                      'transition-all duration-300 p-3 shadow-sm max-w-[80%]',
+                      'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
+                  )}
+                  >
+                    {message.photoDataUri && (
+                      <Image src={message.photoDataUri} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
                     )}
-                    >
-                      {message.photoDataUri && (
-                        <Image src={message.photoDataUri} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
-                      )}
-                      <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>
-                    </div>
-                )}
-                {message.sender === 'user' && (
-                    <div className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground rounded-full flex items-center justify-center">
-                    <User size={18}/>
-                    </div>
-                )}
+                    <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>
+                  </div>
+              )}
+              {message.sender === 'user' && (
+                  <div className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground rounded-full flex items-center justify-center">
+                  <User size={18}/>
+                  </div>
+              )}
 
-                {message.sender === 'avatar' && (
-                    <div
-                        dir="auto"
-                        className='text-card-foreground w-full'
-                    >
-                        <div className="prose prose-sm max-w-none text-justify dark:prose-invert">
-                            {renderFormattedText(message.text)}
-                        </div>
-                    </div>
-                )}
+              {message.sender === 'avatar' && (
+                  <div
+                      dir="auto"
+                      className='text-card-foreground w-full'
+                  >
+                      <div className="prose prose-sm max-w-none text-justify dark:prose-invert">
+                          {renderFormattedText(message.text)}
+                      </div>
+                  </div>
+              )}
+              </div>
+              {message.sender === 'avatar' && (
+              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handleCopy(message.text)}>
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                  <span className="sr-only">Copy message</span>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handlePrint(message.text)}>
+                  <Printer className="h-4 w-4 text-muted-foreground" />
+                  <span className="sr-only">Print message</span>
+                  </Button>
+              </div>
+              )}
+          </motion.div>
+          ))}
+          </AnimatePresence>
+          {isLoading && (
+          <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-start gap-3">
+              <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary"/>
+              </div>
+          </motion.div>
+          )}
+      </div>
+      </ScrollArea>
+      <div className="p-3 border-t border-border/20 flex justify-center">
+           <form onSubmit={handleSubmit} className="relative w-4/5">
+            {photoDataUri && (
+                <div className="relative mb-2">
+                  <Image src={photoDataUri} alt="Uploaded preview" width={80} height={80} className="rounded-md" />
+                  <Button
+                    size="icon"
+                    variant="destructive"
+                    className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                    onClick={() => setPhotoDataUri(null)}
+                  >
+                    <span className="text-xs">X</span>
+                  </Button>
                 </div>
-                {message.sender === 'avatar' && (
-                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handleCopy(message.text)}>
-                    <Copy className="h-4 w-4 text-muted-foreground" />
-                    <span className="sr-only">Copy message</span>
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handlePrint(message.text)}>
-                    <Printer className="h-4 w-4 text-muted-foreground" />
-                    <span className="sr-only">Print message</span>
-                    </Button>
-                </div>
-                )}
-            </motion.div>
-            ))}
-            </AnimatePresence>
-            {isLoading && (
-            <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-3">
-                <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
-                    <Loader2 className="h-5 w-5 animate-spin text-primary"/>
-                </div>
-            </motion.div>
-            )}
-        </div>
-        </ScrollArea>
+              )}
+            <div className="relative flex items-center">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Search for religious topics..."
+                disabled={isLoading}
+                autoComplete="off"
+                className="pr-24 w-full bg-card/50 focus:bg-card"
+              />
+              <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                 <Button 
+                    type="button"
+                    variant="ghost" 
+                    size="icon" 
+                    className={cn("h-8 w-8", isRecording ? "text-red-500" : "")}
+                    onClick={handleMicClick}
+                  >
+                    <Mic className="h-4 w-4" />
+                  </Button>
+                  <Button 
+                    type="button"
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8"
+                    onClick={handleImageClick}
+                  >
+                    <ImageIcon className="h-4 w-4" />
+                  </Button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleImageChange}
+                    className="hidden"
+                    accept="image/*"
+                  />
+                  <Button 
+                    type="submit" 
+                    disabled={isLoading || (!input.trim() && !photoDataUri)} 
+                    size="icon" 
+                    variant="ghost" 
+                    className="h-8 w-8 bg-blue-300 hover:bg-blue-400"
+                  >
+                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                    <span className="sr-only">Search</span>
+                  </Button>
+              </div>
+            </div>
+          </form>
+      </div>
     </motion.div>
   );
 }
