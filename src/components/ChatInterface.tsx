@@ -1,0 +1,183 @@
+"use client";
+
+import { useState, useRef, useEffect } from 'react';
+import type { Avatar, Message } from '@/lib/types';
+import useLocalStorage from '@/hooks/useLocalStorage';
+import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
+import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Send, Bot, User, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useToast } from "@/hooks/use-toast";
+
+interface ChatInterfaceProps {
+  avatar: Avatar | null;
+}
+
+const formatChatHistoryForAI = (messages: Message[]): string => {
+  return messages
+    .slice(1) // Remove initial greeting from history for AI
+    .map(msg => `${msg.sender === 'user' ? 'User' : 'Avatar'}: ${msg.text}`)
+    .join('\n');
+};
+
+export default function ChatInterface({ avatar }: ChatInterfaceProps) {
+  const { toast } = useToast();
+  const localStorageKey = avatar ? `chat-history-${avatar.id}` : '';
+  
+  const initialMessages: Message[] = avatar ? [{
+    id: 'greeting',
+    text: avatar.greeting,
+    sender: 'avatar',
+    timestamp: Date.now(),
+  }] : [];
+
+  const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, initialMessages);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Scroll to bottom when messages change
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }, [messages]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || !avatar) return;
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      text: input,
+      sender: 'user',
+      timestamp: Date.now(),
+    };
+
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+      const response = await generateAvatarResponse({
+        avatarRole: avatar.role,
+        chatHistory: chatHistoryForAI,
+        userInput: input,
+      });
+
+      const avatarMessage: Message = {
+        id: `avatar-${Date.now()}`,
+        text: response.response,
+        sender: 'avatar',
+        timestamp: Date.now(),
+      };
+      setMessages(prevMessages => [...prevMessages, avatarMessage]);
+    } catch (error) {
+      console.error('Error generating avatar response:', error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "There was a problem communicating with the AI. Please try again.",
+      });
+       // remove the user message if AI fails
+       setMessages(messages);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!avatar) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] text-center p-8 bg-muted/50">
+        <Bot className="w-16 h-16 text-muted-foreground mb-4" />
+        <h2 className="text-2xl font-semibold text-foreground">Select an Avatar</h2>
+        <p className="text-muted-foreground mt-2">
+          Choose an avatar from the carousel above to begin your conversation.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-[60vh]">
+      <div className="flex items-center p-4 border-b border-border">
+        <UIAvatar className="h-10 w-10">
+          <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
+          <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+        </UIAvatar>
+        <div className="ml-4">
+          <h2 className="font-semibold text-lg text-foreground">{avatar.name}</h2>
+          <p className="text-sm text-muted-foreground capitalize">{avatar.role}</p>
+        </div>
+      </div>
+      <ScrollArea className="flex-1 p-4 bg-muted/20" ref={scrollAreaRef}>
+        <div className="space-y-6">
+          {messages.map((message) => (
+            <div
+              key={message.id}
+              className={cn('flex items-start gap-3', {
+                'justify-end': message.sender === 'user',
+              })}
+            >
+              {message.sender === 'avatar' && (
+                <UIAvatar className="h-8 w-8 flex-shrink-0">
+                  <AvatarImage src={avatar.image} alt={avatar.name} />
+                  <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                </UIAvatar>
+              )}
+              <div
+                className={cn(
+                  'max-w-xs md:max-w-md lg:max-w-lg p-3 rounded-lg shadow-sm',
+                  message.sender === 'user'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-card text-card-foreground'
+                )}
+              >
+                <p className="text-sm break-words">{message.text}</p>
+              </div>
+               {message.sender === 'user' && (
+                <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
+                  <AvatarFallback><User size={18}/></AvatarFallback>
+                </UIAvatar>
+              )}
+            </div>
+          ))}
+          {isLoading && (
+            <div className="flex items-start gap-3">
+              <UIAvatar className="h-8 w-8 flex-shrink-0">
+                  <AvatarImage src={avatar.image} alt={avatar.name} />
+                  <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+              </UIAvatar>
+              <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary"/>
+              </div>
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+      <div className="p-4 border-t border-border bg-background">
+        <form onSubmit={handleSubmit} className="flex gap-2">
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={`Message ${avatar.name}...`}
+            disabled={isLoading}
+            autoComplete="off"
+          />
+          <Button type="submit" disabled={isLoading || !input.trim()} size="icon" variant="default">
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            <span className="sr-only">Send</span>
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
