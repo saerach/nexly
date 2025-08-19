@@ -212,6 +212,28 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <p className="text-sm text-muted-foreground truncate">{avatar.role}</p>
             </div>
           </div>
+          <div className="p-4 border-b border-border/20">
+            <form onSubmit={handleSubmit} className="relative w-full">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Talk to me..."
+                disabled={isLoading}
+                autoComplete="off"
+                className="pr-12 w-full bg-card/50 focus:bg-card"
+              />
+              <Button 
+                type="submit" 
+                disabled={isLoading || !input.trim()} 
+                size="icon" 
+                variant="ghost" 
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+              >
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <span className="sr-only">Send</span>
+              </Button>
+            </form>
+          </div>
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
              <div className="p-4 sm:p-6 space-y-6">
               {isMounted && messages.map((message) => (
@@ -262,7 +284,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   )}
                 </motion.div>
               ))}
-              {isLoading && (
+              {isLoading && messages[messages.length-1]?.sender === 'user' && (
                 <motion.div 
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -274,26 +296,12 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               )}
             </div>
           </ScrollArea>
-           <div className="p-4 border-t border-border/20">
-            <form onSubmit={handleSubmit} className="flex gap-2 w-full">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Talk to me..."
-                disabled={isLoading}
-                autoComplete="off"
-                className="flex-1 bg-card/50 focus:bg-card"
-              />
-              <Button type="submit" disabled={isLoading || !input.trim()} size="icon" variant="default">
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                <span className="sr-only">Send</span>
-              </Button>
-            </form>
-          </div>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
+
+    
 
     
