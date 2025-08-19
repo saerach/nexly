@@ -97,10 +97,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   }, [messages]);
   
   useEffect(() => {
-    if (avatar) {
-      setMessages(initialMessages);
+    if (avatar && isMounted) {
+      const stored = localStorage.getItem(localStorageKey);
+      if (!stored || JSON.parse(stored).length === 0) {
+        setMessages(initialMessages);
+      }
     }
-  }, [avatar, initialMessages, setMessages]);
+  }, [avatar, isMounted, localStorageKey, initialMessages, setMessages]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -256,10 +259,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'max-w-[95%] p-4 rounded-xl shadow-md transition-all duration-300',
+                        'w-full transition-all duration-300',
                         message.sender === 'user'
-                          ? 'bg-primary text-primary-foreground rounded-br-none'
-                          : 'bg-card text-card-foreground rounded-bl-none'
+                          ? 'text-primary-foreground'
+                          : 'text-card-foreground'
                       )}
                     >
                       <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
@@ -301,7 +304,3 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
-
-    
-
-    
