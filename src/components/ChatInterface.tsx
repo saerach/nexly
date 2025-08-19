@@ -246,7 +246,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                       className={cn(
                         'transition-all duration-300 p-3 shadow-sm',
                         message.sender === 'user'
-                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg max-w-3xl'
+                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
                           : 'text-card-foreground rounded-bl-sm w-full'
                       )}
                     >
