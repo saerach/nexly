@@ -198,7 +198,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             </UIAvatar>
             <div className="flex-1">
               <h2 className="font-semibold text-lg text-foreground mb-1">{avatar.name}</h2>
-              <p className="text-sm text-muted-foreground truncate">{avatar.role}</p>
             </div>
           </div>
           <div className="p-4 border-b border-border/20">
@@ -245,7 +244,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm max-w-3xl',
+                        'transition-all duration-300 p-3 shadow-sm w-full',
                         message.sender === 'user'
                           ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
                           : 'text-card-foreground rounded-bl-sm'
