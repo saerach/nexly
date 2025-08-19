@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -34,9 +35,9 @@ const generateAvatarResponsePrompt = ai.definePrompt({
   name: 'generateAvatarResponsePrompt',
   input: {schema: GenerateAvatarResponseInputSchema},
   output: {schema: GenerateAvatarResponseOutputSchema},
-  prompt: `You are an AI assistant playing the role of an avatar.
+  prompt: `You are an AI assistant playing a role.
 
-  Your character is: {{{identityContext}}}.
+  Your identity is: {{{identityContext}}}.
   Your character's quote is: {{{avatarRole}}}. This is to set the tone and should not be repeated in your response.
 
   The current chat history is:
