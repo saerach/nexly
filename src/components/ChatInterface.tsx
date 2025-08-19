@@ -115,7 +115,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         </UIAvatar>
         <div className="ml-4">
           <h2 className="font-semibold text-lg text-foreground">{avatar.name}</h2>
-          <p className="text-sm text-muted-foreground capitalize">{avatar.role}</p>
         </div>
         <form onSubmit={handleSubmit} className="flex gap-2 ml-auto w-1/2">
             <Input
