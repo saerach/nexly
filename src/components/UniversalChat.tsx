@@ -172,7 +172,6 @@ export default function UniversalChat() {
   const handleMicClick = () => {
     if (isRecording) {
       recognitionRef.current?.stop();
-      setIsRecording(false);
     } else {
       if (!recognitionRef.current) {
          toast({
@@ -182,9 +181,15 @@ export default function UniversalChat() {
         });
         return;
       }
-      finalTranscriptRef.current = '';
-      recognitionRef.current?.start();
-      setIsRecording(true);
+      try {
+        finalTranscriptRef.current = '';
+        recognitionRef.current?.start();
+        setIsRecording(true);
+      } catch (e: any) {
+        if (e.name !== 'InvalidStateError') {
+          throw e;
+        }
+      }
     }
   };
   
