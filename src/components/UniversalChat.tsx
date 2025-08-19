@@ -384,7 +384,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
+                    className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
                     disabled={isLoading}
                   >
@@ -394,7 +394,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className="h-8 w-8 hover:text-[#45b6fe]"
+                    className="h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]"
                     onClick={handleImageClick}
                     disabled={isLoading || isRecording}
                   >
@@ -424,3 +424,5 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
+
+    
