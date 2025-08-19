@@ -12,6 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Send, Bot, User, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
+import { AnimatePresence, motion } from 'framer-motion';
 
 interface ChatInterfaceProps {
   avatar: Avatar | null;
@@ -49,6 +50,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         }
     }
   }, [messages]);
+  
+  useEffect(() => {
+    if (avatar) {
+      setMessages(initialMessages);
+    }
+  }, [avatar]);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,87 +103,95 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     }
   };
 
-  if (!avatar) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] text-center p-8 bg-muted/50">
-        <Bot className="w-16 h-16 text-muted-foreground mb-4" />
-        <h2 className="text-2xl font-semibold text-foreground">Select an Avatar</h2>
-        <p className="text-muted-foreground mt-2">
-          Choose an avatar from the carousel above to begin your conversation.
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col h-[60vh]">
-      <div className="flex items-center p-4 border-b border-border gap-4">
-        <UIAvatar className="h-10 w-10">
-          <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
-          <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-        </UIAvatar>
-        <div className="flex-1">
-          <h2 className="font-semibold text-lg text-foreground mb-1">{avatar.name}</h2>
-          <form onSubmit={handleSubmit} className="flex gap-2 w-full">
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Talk to me..."
-              disabled={isLoading}
-              autoComplete="off"
-            />
-            <Button type="submit" disabled={isLoading || !input.trim()} size="icon" variant="default">
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              <span className="sr-only">Send</span>
-            </Button>
-          </form>
+    <AnimatePresence>
+      {!avatar ? (
+         <div className="flex flex-col items-center justify-center h-[60vh] text-center p-8 bg-muted/50">
+          <Bot className="w-16 h-16 text-muted-foreground mb-4" />
+          <h2 className="text-2xl font-semibold text-foreground">Select an Avatar</h2>
+          <p className="text-muted-foreground mt-2">
+            Choose an avatar from the carousel above to begin your conversation.
+          </p>
         </div>
-      </div>
-      <ScrollArea className="flex-1 p-4 bg-muted/20" ref={scrollAreaRef}>
-        <div className="space-y-6">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={cn('flex items-start gap-3', {
-                'justify-end': message.sender === 'user',
-              })}
-            >
-              {message.sender === 'avatar' && (
-                <UIAvatar className="h-8 w-8 flex-shrink-0">
-                  <AvatarImage src={avatar.image} alt={avatar.name} />
-                  <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-                </UIAvatar>
-              )}
-              <div
-                className={cn(
-                  'max-w-xl md:max-w-2xl lg:max-w-4xl p-4 rounded-lg shadow-md',
-                  message.sender === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-card-foreground'
-                )}
-              >
-                <p className="text-base break-words leading-relaxed">{message.text}</p>
-              </div>
-               {message.sender === 'user' && (
-                <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
-                  <AvatarFallback><User size={18}/></AvatarFallback>
-                </UIAvatar>
+      ) : (
+        <motion.div
+            key={avatar.id}
+            initial={{ opacity: 0, scale: 0.8, y: 50 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: -50 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30, duration: 0.3 }}
+            className="flex flex-col h-[60vh]"
+        >
+          <div className="flex items-start p-4 border-b border-border gap-4">
+            <UIAvatar className="h-10 w-10">
+              <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
+              <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+            </UIAvatar>
+            <div className="flex-1">
+              <h2 className="font-semibold text-lg text-foreground mb-1">{avatar.name}</h2>
+              <form onSubmit={handleSubmit} className="flex gap-2 w-full">
+                <Input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Talk to me..."
+                  disabled={isLoading}
+                  autoComplete="off"
+                />
+                <Button type="submit" disabled={isLoading || !input.trim()} size="icon" variant="default">
+                  {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  <span className="sr-only">Send</span>
+                </Button>
+              </form>
+            </div>
+          </div>
+          <ScrollArea className="flex-1 p-4 bg-muted/20" ref={scrollAreaRef}>
+            <div className="space-y-6">
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={cn('flex items-start gap-3', {
+                    'justify-end': message.sender === 'user',
+                  })}
+                >
+                  {message.sender === 'avatar' && (
+                    <UIAvatar className="h-8 w-8 flex-shrink-0">
+                      <AvatarImage src={avatar.image} alt={avatar.name} />
+                      <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                    </UIAvatar>
+                  )}
+                  <div
+                    dir="auto"
+                    className={cn(
+                      'max-w-xl md:max-w-2xl lg:max-w-4xl p-4 rounded-lg shadow-md whitespace-pre-wrap',
+                      message.sender === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card text-card-foreground'
+                    )}
+                  >
+                    <p className="text-base break-words leading-relaxed">{message.text}</p>
+                  </div>
+                   {message.sender === 'user' && (
+                    <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
+                      <AvatarFallback><User size={18}/></AvatarFallback>
+                    </UIAvatar>
+                  )}
+                </div>
+              ))}
+              {isLoading && (
+                <div className="flex items-start gap-3">
+                  <UIAvatar className="h-8 w-8 flex-shrink-0">
+                      <AvatarImage src={avatar.image} alt={avatar.name} />
+                      <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                  </UIAvatar>
+                  <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
+                      <Loader2 className="h-5 w-5 animate-spin text-primary"/>
+                  </div>
+                </div>
               )}
             </div>
-          ))}
-          {isLoading && (
-            <div className="flex items-start gap-3">
-              <UIAvatar className="h-8 w-8 flex-shrink-0">
-                  <AvatarImage src={avatar.image} alt={avatar.name} />
-                  <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
-              </UIAvatar>
-              <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
-                  <Loader2 className="h-5 w-5 animate-spin text-primary"/>
-              </div>
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-    </div>
+          </ScrollArea>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
