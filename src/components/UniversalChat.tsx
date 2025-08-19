@@ -7,7 +7,7 @@ import { generateUniversalResponse } from '@/ai/flows/generate-universal-respons
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Loader2, Copy, Printer, Search, Mic, Image as ImageIcon } from 'lucide-react';
+import { Send, User, Loader2, Copy, Printer, Mic, Image as ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
@@ -117,27 +117,26 @@ export default function UniversalChat() {
   useEffect(() => {
     if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
       const recognition = new (window as any).webkitSpeechRecognition();
-      recognition.continuous = false;
+      recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
       recognition.onresult = (event: any) => {
         let interimTranscript = '';
-        let finalTranscript = '';
+        finalTranscriptRef.current = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalTranscriptRef.current += event.results[i][0].transcript;
           } else {
             interimTranscript += event.results[i][0].transcript;
           }
         }
-        finalTranscriptRef.current = finalTranscript;
-        setInput(finalTranscript + interimTranscript);
+        setInput(finalTranscriptRef.current + interimTranscript);
       };
       
       recognition.onerror = (event: any) => {
-        if (event.error === 'aborted') {
-          console.warn('Speech recognition aborted.');
+        if (event.error === 'aborted' || event.error === 'no-speech') {
+          console.warn('Speech recognition aborted or no speech detected.');
           return;
         }
         console.error("Speech recognition error", event.error);
@@ -152,8 +151,9 @@ export default function UniversalChat() {
       recognition.onend = () => {
         setIsRecording(false);
         if (finalTranscriptRef.current.trim()) {
-            handleSendMessage(finalTranscriptRef.current, photoDataUri);
+            handleSendMessage(finalTranscriptRef.current.trim(), photoDataUri);
         }
+        finalTranscriptRef.current = '';
       };
       
       recognitionRef.current = recognition;
@@ -173,6 +173,7 @@ export default function UniversalChat() {
   const handleMicClick = () => {
     if (isRecording) {
       recognitionRef.current?.stop();
+      setIsRecording(false);
     } else {
       if (!recognitionRef.current) {
          toast({
@@ -184,11 +185,17 @@ export default function UniversalChat() {
       }
       try {
         finalTranscriptRef.current = '';
+        setInput('');
         recognitionRef.current?.start();
         setIsRecording(true);
       } catch (e: any) {
         if (e.name !== 'InvalidStateError') {
-          throw e;
+          console.error("Failed to start speech recognition:", e);
+          toast({
+            variant: "destructive",
+            title: "Could not start recording",
+            description: "Please check microphone permissions.",
+          });
         }
       }
     }
@@ -254,7 +261,7 @@ export default function UniversalChat() {
           <div className="p-4 sm:p-6 space-y-6">
           {messages.length === 0 && !isLoading && (
             <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
-              <Search className="w-16 h-16 mb-4" />
+              <div className="w-16 h-16 mb-4" />
               <h2 className="text-2xl font-semibold">Universal Chat</h2>
               <p className="mt-2">
                 Ask me anything about religious or historical topics.
@@ -366,7 +373,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8", isRecording ? "text-red-500" : "")}
+                    className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
                   >
                     <Mic className="h-4 w-4" />
