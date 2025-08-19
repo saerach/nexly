@@ -20,7 +20,6 @@ interface ChatInterfaceProps {
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
   return messages
-    .slice(1) // Remove initial greeting from history for AI
     .map(msg => `${msg.sender === 'user' ? 'User' : 'Avatar'}: ${msg.text}`)
     .join('\n');
 };
@@ -69,12 +68,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const { toast } = useToast();
   const localStorageKey = avatar ? `chat-history-${avatar.id}` : '';
   
-  const initialMessages: Message[] = useMemo(() => avatar ? [{
-    id: 'greeting',
-    text: avatar.greeting,
-    sender: 'avatar',
-    timestamp: Date.now(),
-  }] : [], [avatar]);
+  const initialMessages: Message[] = [];
 
   const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, initialMessages);
   const [input, setInput] = useState('');

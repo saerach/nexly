@@ -3,7 +3,6 @@ export interface Avatar {
   name: string;
   role: string;
   image: string;
-  greeting: string;
   dataAiHint?: string;
 }
 
