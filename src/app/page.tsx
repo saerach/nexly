@@ -83,6 +83,6 @@ export default function Home() {
        <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1">
         AL-AHMADI TECHNOLOGY COPYRIGHT 2025
       </footer>
-    </main>
+    </motion.main>
   );
 }
