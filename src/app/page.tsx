@@ -61,7 +61,7 @@ export default function Home() {
           )}
         </AnimatePresence>
       </div>
-       <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 py-2">
+       <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1">
         AL-AHMADI TECHNOLOGY COPYRIGHT 2025
       </footer>
     </motion.main>
