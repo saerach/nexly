@@ -12,6 +12,7 @@ export default {
       fontFamily: {
         body: ['Inter', 'sans-serif'],
         headline: ['Inter', 'sans-serif'],
+        ubuntu: ['Ubuntu', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {

@@ -15,7 +15,7 @@ export default function Home() {
     <main className="flex min-h-screen w-full flex-col items-center bg-background text-foreground">
       <div className="w-full max-w-5xl mx-auto p-4 md:p-8">
         <header className="text-center mb-8">
-          <h1 className="text-4xl md:text-5xl font-bold font-headline bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-bold font-ubuntu bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent tracking-tight">
             AvatarChat
           </h1>
           <p className="text-muted-foreground mt-2 text-lg">
