@@ -7,10 +7,11 @@ import { generateUniversalResponse } from '@/ai/flows/generate-universal-respons
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Loader2, Copy, Printer, Search } from 'lucide-react';
+import { Send, User, Loader2, Copy, Printer, Search, Mic, Image as ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
+import Image from 'next/image';
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
   return messages
@@ -56,7 +57,49 @@ export default function UniversalChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'webkitSpeechRecognition' in window) {
+      const recognition = new (window as any).webkitSpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onresult = (event: any) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        setInput(input + finalTranscript + interimTranscript);
+      };
+      
+      recognition.onerror = (event: any) => {
+        console.error("Speech recognition error", event.error);
+        toast({
+          variant: "destructive",
+          title: "Speech Recognition Error",
+          description: event.error,
+        });
+        setIsRecording(false);
+      };
+
+      recognition.onend = () => {
+        setIsRecording(false);
+      };
+      
+      recognitionRef.current = recognition;
+    }
+  }, [input, toast]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -69,18 +112,20 @@ export default function UniversalChat() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() && !photoDataUri) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       text: input,
       sender: 'user',
       timestamp: Date.now(),
+      photoDataUri: photoDataUri || undefined,
     };
 
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput('');
+    setPhotoDataUri(null);
     setIsLoading(true);
 
     try {
@@ -88,6 +133,7 @@ export default function UniversalChat() {
       const response = await generateUniversalResponse({
         chatHistory: chatHistoryForAI,
         userInput: input,
+        photoDataUri: photoDataUri || undefined,
       });
 
       const assistantMessage: Message = {
@@ -109,7 +155,40 @@ export default function UniversalChat() {
       setIsLoading(false);
     }
   };
+
+  const handleMicClick = () => {
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+    } else {
+      if (!recognitionRef.current) {
+         toast({
+          variant: "destructive",
+          title: "Browser Not Supported",
+          description: "Your browser does not support voice recognition.",
+        });
+        return;
+      }
+      recognitionRef.current?.start();
+      setIsRecording(true);
+    }
+  };
   
+  const handleImageClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (loadEvent) => {
+        setPhotoDataUri(loadEvent.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({
@@ -152,25 +231,67 @@ export default function UniversalChat() {
         className="flex flex-col h-full bg-transparent"
     >
         <div className="p-3 border-b border-border/20 flex justify-center">
-            <form onSubmit={handleSubmit} className="relative w-4/5">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Search for religious topics..."
-                disabled={isLoading}
-                autoComplete="off"
-                className="pr-12 w-full bg-card/50 focus:bg-card"
-              />
-               <Button 
-                type="submit" 
-                disabled={isLoading || !input.trim()} 
-                size="icon" 
-                variant="ghost" 
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 bg-blue-300 hover:bg-blue-400"
-              >
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span className="sr-only">Search</span>
-              </Button>
+             <form onSubmit={handleSubmit} className="relative w-4/5">
+              {photoDataUri && (
+                  <div className="relative mb-2">
+                    <Image src={photoDataUri} alt="Uploaded preview" width={80} height={80} className="rounded-md" />
+                    <Button
+                      size="icon"
+                      variant="destructive"
+                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                      onClick={() => setPhotoDataUri(null)}
+                    >
+                      <span className="text-xs">X</span>
+                    </Button>
+                  </div>
+                )}
+              <div className="relative flex items-center">
+                <Input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Search for religious topics..."
+                  disabled={isLoading}
+                  autoComplete="off"
+                  className="pr-24 w-full bg-card/50 focus:bg-card"
+                />
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                   <Button 
+                      type="button"
+                      variant="ghost" 
+                      size="icon" 
+                      className={cn("h-8 w-8", isRecording ? "text-red-500" : "")}
+                      onClick={handleMicClick}
+                    >
+                      <Mic className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      type="button"
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8"
+                      onClick={handleImageClick}
+                    >
+                      <ImageIcon className="h-4 w-4" />
+                    </Button>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleImageChange}
+                      className="hidden"
+                      accept="image/*"
+                    />
+                    <Button 
+                      type="submit" 
+                      disabled={isLoading || (!input.trim() && !photoDataUri)} 
+                      size="icon" 
+                      variant="ghost" 
+                      className="h-8 w-8 bg-blue-300 hover:bg-blue-400"
+                    >
+                      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                      <span className="sr-only">Search</span>
+                    </Button>
+                </div>
+              </div>
             </form>
         </div>
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
@@ -210,7 +331,10 @@ export default function UniversalChat() {
                         'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
                     )}
                     >
-                    <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>
+                      {message.photoDataUri && (
+                        <Image src={message.photoDataUri} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
+                      )}
+                      <p className="whitespace-pre-wrap break-words leading-relaxed">{message.text}</p>
                     </div>
                 )}
                 {message.sender === 'user' && (
@@ -260,3 +384,5 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
+
+    

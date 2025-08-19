@@ -1,3 +1,4 @@
+
 export interface Avatar {
   id: string;
   name: string;
@@ -12,4 +13,7 @@ export interface Message {
   text: string;
   sender: 'user' | 'avatar';
   timestamp: number;
+  photoDataUri?: string;
 }
+
+    
