@@ -25,21 +25,46 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
     .join('\n');
 };
 
-const renderFormattedText = (text: string): ReactNode => {
-    const parts = text.split(/(\*\*.*?\*\*)/g);
-    return parts.map((part, index) => {
-        if (part.startsWith('**') && part.endsWith('**')) {
-            return <strong key={index}>{part.slice(2, -2)}</strong>;
-        }
-        // Replace newline characters with <br> tags for paragraphs
-        const lines = part.split('\n').map((line, lineIndex) => (
-            <span key={lineIndex}>
-                {line}
-                {lineIndex < part.split('\n').length - 1 && <br />}
-            </span>
-        ));
-        return <span key={index}>{lines}</span>;
-    });
+const renderFormattedText = (text: string): ReactNode[] => {
+  const elements: ReactNode[] = [];
+  let lastIndex = 0;
+
+  // Split by newlines to handle paragraphs first
+  const paragraphs = text.split('\n');
+
+  paragraphs.forEach((paragraph, pIndex) => {
+    // Then, process for bolding within each paragraph
+    const boldRegex = /\*\*(.*?)\*\*/g;
+    let match;
+    let lastBoldIndex = 0;
+
+    const paragraphElements: ReactNode[] = [];
+
+    while ((match = boldRegex.exec(paragraph)) !== null) {
+      // Add text before the bold part
+      if (match.index > lastBoldIndex) {
+        paragraphElements.push(paragraph.substring(lastBoldIndex, match.index));
+      }
+      // Add the bold part
+      paragraphElements.push(<strong key={`${pIndex}-${lastBoldIndex}`}>{match[1]}</strong>);
+      lastBoldIndex = boldRegex.lastIndex;
+    }
+
+    // Add any remaining text after the last bold part
+    if (lastBoldIndex < paragraph.length) {
+      paragraphElements.push(paragraph.substring(lastBoldIndex));
+    }
+    
+    // Wrap the processed paragraph in a span and add a <br> if it's not the last one
+    elements.push(
+      <span key={pIndex}>
+        {paragraphElements}
+        {pIndex < paragraphs.length - 1 && <br />}
+      </span>
+    );
+  });
+  
+  return elements;
 };
 
 
