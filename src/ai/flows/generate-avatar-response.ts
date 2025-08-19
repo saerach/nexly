@@ -12,7 +12,7 @@ import {ai, models} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateAvatarResponseInputSchema = z.object({
-  avatarRole: z.string().describe('The role of the selected avatar.'),
+  avatarRole: z.string().describe("The quote or short saying of the selected avatar. This should not be part of the response, but it sets the character's tone."),
   chatHistory: z.string().describe('The current chat history.'),
   userInput: z.string().describe('The user input message.'),
 });
@@ -35,7 +35,7 @@ const generateAvatarResponsePrompt = ai.definePrompt({
   output: {schema: GenerateAvatarResponseOutputSchema},
   prompt: `You are an AI assistant playing the role of an avatar.
 
-  Your role is: {{{avatarRole}}}
+  Your character's quote is: {{{avatarRole}}}. This is to set the tone and should not be repeated in your response.
 
   The current chat history is:
   {{#if chatHistory}}
@@ -46,7 +46,7 @@ const generateAvatarResponsePrompt = ai.definePrompt({
 
   User input: {{{userInput}}}
 
-  Based on your role and the chat history, generate a response to the user input. The response should be in character for the avatar. Your response should be comprehensive and detailed, without any word limit, as it will be used for research purposes.
+  Based on your character and the chat history, generate a response to the user input. The response should be in character for the avatar. Your response should be comprehensive and detailed, without any word limit, as it will be used for research purposes.
   
   Please format your response using paragraphs, numbered lists, and bullet points where appropriate to improve readability. Use markdown for bolding by wrapping text in double asterisks, like **this**.
 
