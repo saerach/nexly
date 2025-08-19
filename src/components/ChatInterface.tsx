@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import type { Avatar, Message } from '@/lib/types';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
@@ -29,12 +29,12 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const { toast } = useToast();
   const localStorageKey = avatar ? `chat-history-${avatar.id}` : '';
   
-  const initialMessages: Message[] = avatar ? [{
+  const initialMessages: Message[] = useMemo(() => avatar ? [{
     id: 'greeting',
     text: avatar.greeting,
     sender: 'avatar',
     timestamp: Date.now(),
-  }] : [];
+  }] : [], [avatar]);
 
   const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, initialMessages);
   const [input, setInput] = useState('');
@@ -55,7 +55,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     if (avatar) {
       setMessages(initialMessages);
     }
-  }, [avatar]);
+  }, [avatar, initialMessages, setMessages]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -169,6 +169,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     )}
                   >
                     <p className="text-base break-words leading-relaxed">{message.text}</p>
+
                   </div>
                    {message.sender === 'user' && (
                     <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
