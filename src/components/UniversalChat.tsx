@@ -135,6 +135,10 @@ export default function UniversalChat() {
       };
       
       recognition.onerror = (event: any) => {
+        if (event.error === 'aborted') {
+          console.warn('Speech recognition aborted.');
+          return;
+        }
         console.error("Speech recognition error", event.error);
         toast({
           variant: "destructive",
