@@ -101,7 +101,28 @@ body {
     background-size: 200% 200%;
     animation: shine-effect 3s linear infinite;
   }
+  .image-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .image-shine::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 20%;
+    height: 200%;
+    background: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.3) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transform: rotate(25deg);
+    animation: image-shine-effect 3s linear infinite;
+  }
 }
+
 
 @keyframes shine-effect {
   from {
@@ -109,5 +130,14 @@ body {
   }
   to {
     background-position: -50% -50%;
+  }
+}
+
+@keyframes image-shine-effect {
+  0% {
+    left: -80%;
+  }
+  100% {
+    left: 120%;
   }
 }
