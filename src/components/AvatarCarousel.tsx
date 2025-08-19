@@ -35,7 +35,7 @@ export default function AvatarCarousel({
       <CarouselContent className="-ml-4">
         {avatars.map((avatar) => (
           <CarouselItem key={avatar.id} className="basis-1/2 md:basis-1/3 lg:basis-1/4 pl-4">
-            <div className="p-1.5 h-full">
+            <div className="p-2 h-full">
               <Card
                 className={cn(
                   'cursor-pointer transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1 h-full flex flex-col',
