@@ -29,7 +29,7 @@ export default function AvatarCarousel({
         align: 'start',
         loop: true,
       }}
-      className="w-full max-w-xs sm:max-w-xl md:max-w-3xl lg:max-w-4xl mx-auto"
+      className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl mx-auto"
     >
       <CarouselContent className="-ml-4">
         {avatars.map((avatar) => (
@@ -44,15 +44,15 @@ export default function AvatarCarousel({
                 )}
                 onClick={() => onSelectAvatar(avatar)}
               >
-                <CardContent className="flex flex-col items-center justify-center p-4 aspect-square">
-                  <div className="w-24 h-24 md:w-32 md:h-32 relative mb-3">
+                <CardContent className="flex flex-col items-center justify-center p-4">
+                  <div className="w-32 h-32 md:w-40 md:h-40 relative mb-3">
                     <Image
                       src={avatar.image}
                       alt={avatar.name}
                       fill
                       className="rounded-full object-cover border-4 border-muted"
                       data-ai-hint={avatar.dataAiHint}
-                      sizes="(max-width: 768px) 96px, 128px"
+                      sizes="(max-width: 768px) 128px, 160px"
                     />
                   </div>
                   <CardTitle className="text-lg font-headline">{avatar.name}</CardTitle>
