@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -29,7 +30,7 @@ export default function AvatarCarousel({
         align: 'start',
         loop: true,
       }}
-      className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl mx-auto"
+      className="w-full max-w-3xl mx-auto"
     >
       <CarouselContent className="-ml-4">
         {avatars.map((avatar) => (
@@ -44,15 +45,15 @@ export default function AvatarCarousel({
                 )}
                 onClick={() => onSelectAvatar(avatar)}
               >
-                <CardContent className="flex flex-col items-center justify-center p-4 flex-1">
-                  <div className="w-32 h-32 md:w-40 md:h-40 relative mb-3">
+                <CardContent className="flex flex-col items-center justify-center p-6 flex-1">
+                  <div className="w-36 h-36 md:w-44 md:h-44 relative mb-4">
                     <Image
                       src={avatar.image}
                       alt={avatar.name}
                       fill
                       className="rounded-full object-cover border-4 border-muted"
                       data-ai-hint={avatar.dataAiHint}
-                      sizes="(max-width: 768px) 128px, 160px"
+                      sizes="(max-width: 768px) 144px, 176px"
                     />
                   </div>
                   <CardTitle className="text-lg font-headline">{avatar.name}</CardTitle>
