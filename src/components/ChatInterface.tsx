@@ -237,17 +237,17 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                   })}
                 >
                   <div
-                    className={cn('flex items-start gap-3 w-full', {
+                    className={cn('flex items-start gap-3', {
                       'justify-end': message.sender === 'user',
                     })}
                   >
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm w-full',
+                        'transition-all duration-300 p-3 shadow-sm',
                         message.sender === 'user'
-                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
-                          : 'text-card-foreground rounded-bl-sm'
+                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg max-w-3xl'
+                          : 'text-card-foreground rounded-bl-sm w-full'
                       )}
                     >
                       <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
