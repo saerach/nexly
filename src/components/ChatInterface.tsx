@@ -18,6 +18,10 @@ interface ChatInterfaceProps {
   avatar: Avatar | null;
 }
 
+const locations = [
+  "Cairo", "Baghdad", "Cordoba", "Athens", "Rome", "Florence", "Samarkand", "Alexandria", "Constantinople", "Fez", "Timbuktu"
+];
+
 const formatChatHistoryForAI = (messages: Message[]): string => {
   return messages
     .map(msg => `${msg.sender === 'user' ? 'User' : 'Avatar'}: ${msg.text}`)
@@ -66,7 +70,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, []);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [location, setLocation] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Set location only on the client-side to avoid hydration mismatch
+    setLocation(locations[Math.floor(Math.random() * locations.length)]);
+  }, [avatar]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -241,7 +251,9 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <h2 className="font-semibold text-base text-foreground">{avatar.name}</h2>
               <div className="flex items-center gap-1.5">
                 <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse"></div>
-                <p className="text-xs text-muted-foreground">Online</p>
+                 <p className="text-xs text-muted-foreground">
+                  {location ? `Active in ${location}` : 'Online'}
+                </p>
               </div>
             </div>
           </div>
