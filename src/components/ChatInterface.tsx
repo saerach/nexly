@@ -160,21 +160,18 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avatar]);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    
-    if (!input.trim() || !avatar) return;
+  const handleSendMessage = async (messageText: string) => {
+    if (!messageText.trim() || !avatar) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
-      text: input,
+      text: messageText,
       sender: 'user',
       timestamp: Date.now(),
     };
 
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
-    const currentInput = input;
     setInput('');
     setIsLoading(true);
 
@@ -184,7 +181,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         avatarRole: avatar.role,
         identityContext: avatar.identityContext,
         chatHistory: chatHistoryForAI,
-        userInput: currentInput,
+        userInput: messageText,
       });
 
       const avatarMessage: Message = {
@@ -201,10 +198,17 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         title: "Oh no! Something went wrong.",
         description: "There was a problem communicating with the AI. Please try again.",
       });
-       setMessages(messages);
+      // Revert to previous state on error
+      const revertedMessages = messages.filter(m => m.id !== userMessage.id);
+      setMessages(revertedMessages);
     } finally {
       setIsLoading(false);
     }
+  };
+  
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    handleSendMessage(input);
   };
   
   const handleMicClick = async () => {
@@ -232,7 +236,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             try {
               const { text } = await transcribeAudio({ audioDataUri: base64Audio });
               if (text) {
-                setInput(text);
+                await handleSendMessage(text);
               } else {
                  toast({
                     variant: 'destructive',

@@ -155,7 +155,7 @@ export default function UniversalChat() {
             try {
               const { text } = await transcribeAudio({ audioDataUri: base64Audio });
               if (text) {
-                setInput(text);
+                await handleSendMessage(text);
               } else {
                  toast({
                     variant: 'destructive',
