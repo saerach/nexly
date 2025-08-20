@@ -84,6 +84,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [location, setLocation] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -159,24 +160,21 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avatar]);
 
-  const handleSubmit = async (e: FormEvent | string) => {
-     if(typeof e !== 'string') {
-        e.preventDefault();
-    }
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     
-    const textInput = typeof e === 'string' ? e : input;
-
-    if (!textInput.trim() || !avatar) return;
+    if (!input.trim() || !avatar) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
-      text: textInput,
+      text: input,
       sender: 'user',
       timestamp: Date.now(),
     };
 
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
+    const currentInput = input;
     setInput('');
     setIsLoading(true);
 
@@ -186,7 +184,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         avatarRole: avatar.role,
         identityContext: avatar.identityContext,
         chatHistory: chatHistoryForAI,
-        userInput: textInput,
+        userInput: currentInput,
       });
 
       const avatarMessage: Message = {
@@ -225,7 +223,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         };
 
         mediaRecorder.onstop = async () => {
-          setIsLoading(true);
+          setIsTranscribing(true);
           const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
           const reader = new FileReader();
           reader.readAsDataURL(audioBlob);
@@ -234,7 +232,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             try {
               const { text } = await transcribeAudio({ audioDataUri: base64Audio });
               if (text) {
-                handleSubmit(text);
+                setInput(text);
               } else {
                  toast({
                     variant: 'destructive',
@@ -250,7 +248,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                 description: 'An error occurred during transcription.',
               });
             } finally {
-              setIsLoading(false);
+              setIsTranscribing(false);
             }
           };
            // Stop all tracks on the stream
@@ -304,6 +302,12 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     }
   };
 
+  const getPlaceholder = () => {
+    if (isRecording) return "Listening...";
+    if (isTranscribing) return "Transcribing...";
+    return "Talk to me...";
+  };
+
 
   return (
     <AnimatePresence>
@@ -345,8 +349,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                  <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder={isRecording ? "Listening..." : "Talk to me..."}
-                  disabled={isLoading || isRecording}
+                  placeholder={getPlaceholder()}
+                  disabled={isLoading || isRecording || isTranscribing}
                   autoComplete="off"
                   className="pr-20 w-full bg-card/50 focus:bg-card"
                 />
@@ -357,13 +361,13 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     size="icon" 
                     className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "text-muted-foreground")}
                     onClick={handleMicClick}
-                    disabled={isLoading}
+                    disabled={isLoading || isTranscribing}
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
                   <Button 
                     type="submit" 
-                    disabled={isLoading || isRecording || !input.trim()} 
+                    disabled={isLoading || isRecording || isTranscribing || !input.trim()} 
                     size="icon" 
                     variant="ghost" 
                     className="h-8 w-8"

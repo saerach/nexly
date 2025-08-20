@@ -59,6 +59,7 @@ export default function UniversalChat() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,10 +72,6 @@ export default function UniversalChat() {
     const currentInput = text;
     const currentPhoto = photo;
 
-    setInput('');
-    setPhotoDataUri(null);
-    setIsLoading(true);
-
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       text: currentInput,
@@ -85,6 +82,10 @@ export default function UniversalChat() {
     
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
+
+    setInput('');
+    setPhotoDataUri(null);
+    setIsLoading(true);
 
     try {
       const chatHistoryForAI = formatChatHistoryForAI(newMessages);
@@ -145,7 +146,7 @@ export default function UniversalChat() {
         };
 
         mediaRecorder.onstop = async () => {
-          setIsLoading(true);
+          setIsTranscribing(true);
           const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
           const reader = new FileReader();
           reader.readAsDataURL(audioBlob);
@@ -154,7 +155,7 @@ export default function UniversalChat() {
             try {
               const { text } = await transcribeAudio({ audioDataUri: base64Audio });
               if (text) {
-                handleSendMessage(text);
+                setInput(text);
               } else {
                  toast({
                     variant: 'destructive',
@@ -170,7 +171,7 @@ export default function UniversalChat() {
                 description: 'An error occurred during transcription.',
               });
             } finally {
-              setIsLoading(false);
+              setIsTranscribing(false);
             }
           };
            // Stop all tracks on the stream
@@ -237,6 +238,12 @@ export default function UniversalChat() {
       printWindow.document.close();
       printWindow.print();
     }
+  };
+  
+  const getPlaceholder = () => {
+    if (isRecording) return "Listening...";
+    if (isTranscribing) return "Transcribing...";
+    return "Search for religious topics...";
   };
 
   return (
@@ -351,8 +358,8 @@ export default function UniversalChat() {
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={isRecording ? "Listening..." : "Search for religious topics..."}
-                disabled={isLoading}
+                placeholder={getPlaceholder()}
+                disabled={isLoading || isRecording || isTranscribing}
                 autoComplete="off"
                 className="pr-24 w-full bg-card/50 focus:bg-card"
               />
@@ -363,7 +370,7 @@ export default function UniversalChat() {
                     size="icon" 
                     className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
-                    disabled={isLoading}
+                    disabled={isLoading || isTranscribing}
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
@@ -373,7 +380,7 @@ export default function UniversalChat() {
                     size="icon" 
                     className="h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]"
                     onClick={handleImageClick}
-                    disabled={isLoading || isRecording}
+                    disabled={isLoading || isRecording || isTranscribing}
                   >
                     <ImageIcon className="h-4 w-4" />
                   </Button>
@@ -386,7 +393,7 @@ export default function UniversalChat() {
                   />
                   <Button 
                     type="submit" 
-                    disabled={isLoading || isRecording || (!input.trim() && !photoDataUri)} 
+                    disabled={isLoading || isRecording || isTranscribing || (!input.trim() && !photoDataUri)} 
                     size="icon" 
                     variant="ghost" 
                     className="h-8 w-8 bg-[#45b6fe] hover:bg-[#45b6fe]/90 text-white"
