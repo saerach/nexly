@@ -77,7 +77,7 @@ const generateUniversalResponseFlow = ai.defineFlow(
         }
         console.warn(`Model ${model} returned a null response, trying next model.`);
       } catch (e: any) {
-        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500')) {
+        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500') || e.message?.includes('INVALID_ARGUMENT')) {
           console.warn(`Model ${model} is unavailable, trying next model. Error: ${e.message}`);
           continue; // Try the next model
         }
