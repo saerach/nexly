@@ -204,7 +204,9 @@ export default function UniversalChat() {
     }
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
-    if (audioContextRef.current?.state !== 'closed') audioContextRef.current.close();
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+    }
     setIsRecording(false);
   };
   
@@ -518,3 +520,5 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
+
+    

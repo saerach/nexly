@@ -280,7 +280,9 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     }
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
-    if (audioContextRef.current?.state !== 'closed') audioContextRef.current.close();
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+    }
     setIsRecording(false);
   };
   
@@ -381,6 +383,40 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       return "Starting conversation...";
     }
     return "Talk to me...";
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied to clipboard!",
+      description: "The message has been copied.",
+    });
+  };
+
+  const handlePrint = (text: string, avatarName: string) => {
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Print Conversation with ${avatarName}</title>
+            <style>
+              body { font-family: sans-serif; line-height: 1.5; color: #000; }
+              .message { margin-bottom: 1rem; padding: 1rem; border-radius: 0.5rem; background-color: #f1f5f9; }
+              .sender { font-weight: bold; margin-bottom: 0.5rem; }
+            </style>
+          </head>
+          <body>
+            <div class="message">
+              <div class="sender">${avatarName}</div>
+              <div>${text.replace(/\n/g, '<br>')}</div>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   return (
@@ -520,3 +556,5 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
+
+    
