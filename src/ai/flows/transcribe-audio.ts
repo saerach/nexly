@@ -29,6 +29,12 @@ export async function transcribeAudio(input: TranscribeAudioInput): Promise<Tran
   return transcribeAudioFlow(input);
 }
 
+const transcriptionModels = [
+  'googleai/gemini-2.0-flash',
+  'googleai/gemini-2.0-flash-lite',
+  'googleai/gemini-1.5-flash',
+];
+
 const transcribeAudioFlow = ai.defineFlow(
   {
     name: 'transcribeAudioFlow',
@@ -36,7 +42,7 @@ const transcribeAudioFlow = ai.defineFlow(
     outputSchema: TranscribeAudioOutputSchema,
   },
   async (input) => {
-    for (const model of models) {
+    for (const model of transcriptionModels) {
       try {
         const { text } = await ai.generate({
           model: model,
