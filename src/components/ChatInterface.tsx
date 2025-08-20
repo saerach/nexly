@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, ReactNode } from 'react';
+import { useState, useRef, useEffect, ReactNode, FormEvent } from 'react';
 import type { Avatar, Message } from '@/lib/types';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
@@ -9,7 +9,7 @@ import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Bot, User, Loader2, Copy, Printer } from 'lucide-react';
+import { Send, Bot, User, Loader2, Copy, Printer, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,17 +20,17 @@ interface ChatInterfaceProps {
 
 const locations = [
   // Middle East & North Africa
-  "Cairo", "Baghdad", "Cordoba", "Alexandria", "Constantinople", "Fez", "Timbuktu", "Jerusalem", "Damascus", "Mecca", "Medina", "Isfahan", "Bukhara", "Samarkand", "Marrakesh", "Granada", "Algiers", "Tunis", "Petra",
+  "Cairo", "Baghdad", "Cordoba", "Alexandria", "Constantinople", "Fez", "Timbuktu", "Jerusalem", "Damascus", "Mecca", "Medina", "Isfahan", "Bukhara", "Samarkand", "Marrakesh", "Granada", "Algiers", "Tunis", "Petra", "Riyadh", "Doha", "Abu Dhabi", "Muscat", "Beirut", "Amman",
   // Europe
-  "Athens", "Rome", "Florence", "Venice", "Paris", "London", "Istanbul", "Seville", "Toledo", "Moscow", "Stockholm", "Amsterdam", "Lisbon", "Dublin", "Vienna", "Prague", "Berlin",
+  "Athens", "Rome", "Florence", "Venice", "Paris", "London", "Istanbul", "Seville", "Toledo", "Moscow", "Stockholm", "Amsterdam", "Lisbon", "Dublin", "Vienna", "Prague", "Berlin", "Madrid", "Budapest", "Warsaw", "Copenhagen", "Oslo", "Helsinki", "Brussels",
   // Asia
-  "Kyoto", "Xi'an", "Beijing", "Nanjing", "Delhi", "Agra", "Seoul", "Bangkok", "Jakarta", "Manila", "Hanoi", "Lahore", "Kolkata", "Hangzhou",
+  "Kyoto", "Xi'an", "Beijing", "Nanjing", "Delhi", "Agra", "Seoul", "Bangkok", "Jakarta", "Manila", "Hanoi", "Lahore", "Kolkata", "Hangzhou", "Tokyo", "Mumbai", "Singapore", "Kuala Lumpur", "Ho Chi Minh City", "Taipei",
   // Americas
-  "Mexico City", "Cusco", "New York", "Rio de Janeiro", "Buenos Aires", "Lima", "Tenochtitlan", "Teotihuacan", "Boston",
+  "Mexico City", "Cusco", "New York", "Rio de Janeiro", "Buenos Aires", "Lima", "Tenochtitlan", "Teotihuacan", "Boston", "Washington D.C.", "Toronto", "Vancouver", "Sao Paulo", "Bogota", "Santiago",
   // Africa (Sub-Saharan)
-  "Great Zimbabwe", "Axum", "Kilwa Kisiwani", "Benin City", "Lalibela", "Mombasa",
+  "Great Zimbabwe", "Axum", "Kilwa Kisiwani", "Benin City", "Lalibela", "Mombasa", "Lagos", "Nairobi", "Johannesburg", "Cape Town", "Accra", "Dakar",
   // Oceania
-  "Sydney", "Auckland", "Nan Madol"
+  "Sydney", "Auckland", "Nan Madol", "Melbourne", "Wellington"
 ];
 
 
@@ -82,8 +82,11 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, []);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [location, setLocation] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+
 
   useEffect(() => {
     // Set location only on the client-side to avoid hydration mismatch
@@ -154,14 +157,18 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avatar]);
 
+  const handleSubmit = async (e: FormEvent | string) => {
+     if(typeof e !== 'string') {
+        e.preventDefault();
+    }
+    
+    const textInput = typeof e === 'string' ? e : input;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || !avatar) return;
+    if (!textInput.trim() || !avatar) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
-      text: input,
+      text: textInput,
       sender: 'user',
       timestamp: Date.now(),
     };
@@ -177,7 +184,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         avatarRole: avatar.role,
         identityContext: avatar.identityContext,
         chatHistory: chatHistoryForAI,
-        userInput: input,
+        userInput: textInput,
       });
 
       const avatarMessage: Message = {
@@ -197,6 +204,86 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
        setMessages(messages);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      let finalTranscript = '';
+
+      recognition.onresult = (event: any) => {
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        setInput(finalTranscript + interimTranscript);
+        if (finalTranscript.trim()) {
+            handleSubmit(finalTranscript.trim());
+            finalTranscript = '';
+        }
+      };
+      
+      recognition.onerror = (event: any) => {
+         if (event.error === 'aborted' || event.error === 'no-speech' || event.error === 'network') {
+          console.warn('Speech recognition stopped or network issue.', event.error);
+          return;
+        }
+        console.error("Speech recognition error", event.error);
+        toast({
+          variant: "destructive",
+          title: "Speech Recognition Error",
+          description: event.error,
+        });
+        setIsRecording(false);
+      };
+      
+      recognitionRef.current = recognition;
+    }
+  }, [avatar, messages, toast]);
+
+   const handleMicClick = () => {
+    if (!recognitionRef.current) {
+        toast({
+        variant: "destructive",
+        title: "Browser Not Supported",
+        description: "Your browser does not support voice recognition.",
+        });
+        return;
+    }
+
+    if (isRecording) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        console.error("Error stopping recognition:", e)
+      }
+      setIsRecording(false);
+    } else {
+      try {
+        setInput('');
+        recognitionRef.current.start();
+        setIsRecording(true);
+      } catch (e: any) {
+        if (e.name !== 'InvalidStateError') {
+          console.error("Failed to start speech recognition:", e);
+          toast({
+            variant: "destructive",
+            title: "Could not start recording",
+            description: "Please check microphone permissions.",
+          });
+        }
+      }
     }
   };
   
@@ -271,24 +358,38 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           </div>
           <div className="px-3 py-2 border-b border-border/20">
             <form onSubmit={handleSubmit} className="relative w-full">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Talk to me..."
-                disabled={isLoading}
-                autoComplete="off"
-                className="pr-12 w-full bg-card/50 focus:bg-card"
-              />
-              <Button 
-                type="submit" 
-                disabled={isLoading || !input.trim()} 
-                size="icon" 
-                variant="ghost" 
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
-              >
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                <span className="sr-only">Send</span>
-              </Button>
+              <div className="relative flex items-center">
+                 <Input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={isRecording ? "Listening..." : "Talk to me..."}
+                  disabled={isLoading || isRecording}
+                  autoComplete="off"
+                  className="pr-20 w-full bg-card/50 focus:bg-card"
+                />
+                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                  <Button 
+                    type="button"
+                    variant="ghost" 
+                    size="icon" 
+                    className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "text-muted-foreground")}
+                    onClick={handleMicClick}
+                    disabled={isLoading}
+                  >
+                    <Mic className="h-4 w-4" />
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={isLoading || isRecording || !input.trim()} 
+                    size="icon" 
+                    variant="ghost" 
+                    className="h-8 w-8"
+                  >
+                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                    <span className="sr-only">Send</span>
+                  </Button>
+                </div>
+              </div>
             </form>
           </div>
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
@@ -358,3 +459,5 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
+
+    
