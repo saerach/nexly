@@ -65,6 +65,11 @@ export default function UniversalChat() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
 
   const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
     if (!text.trim() && !photo) return;
@@ -130,13 +135,72 @@ export default function UniversalChat() {
     }
   }, [messages]);
 
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+    if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+    }
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+    }
+    setIsRecording(false);
+  };
+  
+  const startSilenceDetection = () => {
+    if (!audioContextRef.current || !analyserRef.current) return;
+    
+    const analyser = analyserRef.current;
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    const checkSilence = () => {
+      analyser.getByteTimeDomainData(dataArray);
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += Math.abs(dataArray[i] - 128);
+      }
+      const avg = sum / dataArray.length;
+
+      if (avg < 2) { // Threshold for silence
+        if (!silenceTimerRef.current) {
+          silenceTimerRef.current = setTimeout(stopRecording, 2000);
+        }
+      } else {
+        if (silenceTimerRef.current) {
+          clearTimeout(silenceTimerRef.current);
+          silenceTimerRef.current = null;
+        }
+      }
+      if (isRecording) {
+        requestAnimationFrame(checkSilence);
+      }
+    };
+    
+    requestAnimationFrame(checkSilence);
+  };
+  
   const handleMicClick = async () => {
     if (isRecording) {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
+      stopRecording();
     } else {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        streamRef.current = stream;
+
+        const audioContext = new AudioContext();
+        audioContextRef.current = audioContext;
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        analyserRef.current = analyser;
+
         const mediaRecorder = new MediaRecorder(stream);
         mediaRecorderRef.current = mediaRecorder;
         audioChunksRef.current = [];
@@ -155,7 +219,7 @@ export default function UniversalChat() {
             try {
               const { text } = await transcribeAudio({ audioDataUri: base64Audio });
               if (text) {
-                await handleSendMessage(text);
+                await handleSendMessage(text, photoDataUri);
               } else {
                  toast({
                     variant: 'destructive',
@@ -174,12 +238,11 @@ export default function UniversalChat() {
               setIsTranscribing(false);
             }
           };
-           // Stop all tracks on the stream
-          stream.getTracks().forEach(track => track.stop());
         };
 
         mediaRecorder.start();
         setIsRecording(true);
+        startSilenceDetection();
       } catch (error) {
         console.error('Error accessing microphone:', error);
         toast({
