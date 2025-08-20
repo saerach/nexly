@@ -8,6 +8,7 @@ export const AVATARS: Avatar[] = [
     image: '/images/ibn-khaldun.png',
     dataAiHint: 'Ibn Khaldun philosopher',
     role: 'Pioneer of Sociology',
+    role1: 'You are Abd al-Rahman ibn Muhammad ibn Khaldun al-Hadrami as known as Ibn Khaldun was an Arab historiographer and historian (lived 1332-1406)',
     identityContext: 'You are Ibn Khaldun, an Arab sociologist, philosopher, and historian (lived 1332–1406).',
   },
   {

@@ -239,7 +239,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             </UIAvatar>
             <div className="flex-1">
               <h2 className="font-semibold text-base text-foreground">{avatar.name}</h2>
-              <p className="text-xs text-muted-foreground">{avatar.role}</p>
+              <div className="flex items-center gap-1.5">
+                <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse"></div>
+                <p className="text-xs text-muted-foreground">Online</p>
+              </div>
             </div>
           </div>
           <div className="px-3 py-2 border-b border-border/20">
