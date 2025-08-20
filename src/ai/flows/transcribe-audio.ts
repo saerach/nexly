@@ -53,7 +53,7 @@ const transcribeAudioFlow = ai.defineFlow(
             { text: 'Transcribe the provided audio.' },
           ],
           config: {
-            temperature: 0,
+            temperature: 0.9,
           },
         });
         return { text };

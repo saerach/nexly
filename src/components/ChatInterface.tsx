@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, ReactNode, FormEvent } from 'react';
+import { useState, useRef, useEffect, ReactNode, FormEvent, useCallback } from 'react';
 import type { Avatar, Message } from '@/lib/types';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
@@ -109,67 +109,12 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         }
     }
   }, [messages]);
-  
-  useEffect(() => {
-    if (avatar) {
-      const storedMessages = window.localStorage.getItem(localStorageKey);
-      if (storedMessages) {
-        setMessages(JSON.parse(storedMessages));
-      } else {
-        setMessages([]); 
-        const stretchTest = async () => {
-          if (!avatar) return;
-          setIsLoading(true);
-          const userMessage: Message = {
-            id: `user-${Date.now()}`,
-            text: "What do you consider your greatest contribution to humanity, and what is your vision for the future?",
-            sender: 'user',
-            timestamp: Date.now(),
-          };
 
-          const newMessages = [userMessage];
-          setMessages(newMessages);
-
-          try {
-            const chatHistoryForAI = formatChatHistoryForAI(newMessages);
-            const response = await generateAvatarResponse({
-              avatarRole: avatar.role,
-              identityContext: avatar.identityContext,
-              chatHistory: chatHistoryForAI,
-              userInput: userMessage.text,
-            });
-
-            const avatarMessage: Message = {
-              id: `avatar-${Date.now()}`,
-              text: response.response,
-              sender: 'avatar',
-              timestamp: Date.now(),
-            };
-            setMessages(prevMessages => [...prevMessages, avatarMessage]);
-          } catch (error) {
-            console.error('Error generating initial avatar response:', error);
-            toast({
-              variant: "destructive",
-              title: "Oh no! Something went wrong.",
-              description: "There was a problem communicating with the AI. Please try again.",
-            });
-            setMessages([]);
-          } finally {
-            setIsLoading(false);
-          }
-        };
-        stretchTest();
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [avatar]);
-
-  const handleSendMessage = async (messageText: string) => {
+  const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || !avatar) {
       if (isConversationMode) startRecording();
       return;
     }
-
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -218,20 +163,28 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     } finally {
       setIsLoading(false);
     }
-  };
-  
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    handleSendMessage(input);
-  };
-  
-  const startRecording = async () => {
+  }, [avatar, messages, setMessages, toast, isConversationMode]);
+
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current?.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close().catch(e => console.error("Error closing AudioContext:", e));
+      audioContextRef.current = null;
+    }
+    setIsRecording(false);
+  }, []);
+
+  const startRecording = useCallback(async () => {
     if (isRecording || isPlayingAudio) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       
-      const audioContext = new AudioContext();
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       audioContextRef.current = audioContext;
       const source = audioContext.createMediaStreamSource(stream);
       const analyser = audioContext.createAnalyser();
@@ -278,27 +231,16 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       toast({ variant: 'destructive', title: 'Microphone Error' });
       setIsConversationMode(false);
     }
-  };
+  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast]);
 
-  const stopRecording = () => {
-    if (mediaRecorderRef.current?.state === "recording") {
-      mediaRecorderRef.current.stop();
-    }
-    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-    if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      audioContextRef.current.close();
-    }
-    setIsRecording(false);
-  };
-  
-  const startSilenceDetection = () => {
+  const startSilenceDetection = useCallback(() => {
     if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
     const analyser = analyserRef.current;
     const dataArray = new Uint8Array(analyser.frequencyBinCount);
     let silenceStart = Date.now();
 
     const checkSilence = () => {
+      if (!isRecording) return;
       analyser.getByteTimeDomainData(dataArray);
       const isSilent = dataArray.every(v => v === 128);
 
@@ -315,9 +257,9 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       if (isRecording) requestAnimationFrame(checkSilence);
     };
     requestAnimationFrame(checkSilence);
-  };
+  }, [isConversationMode, isRecording, stopRecording]);
 
-  const handlePlayAudio = async (text: string) => {
+  const handlePlayAudio = useCallback(async (text: string) => {
     if (!text) {
        if (isConversationMode) startRecording();
        return;
@@ -335,23 +277,23 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         setIsPlayingAudio(false);
         if (isConversationMode) startRecording();
     }
-  };
+  }, [isConversationMode, startRecording, toast]);
 
-  const resetInactivityTimer = () => {
+  const resetInactivityTimer = useCallback(() => {
     if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
     inactivityTimerRef.current = setTimeout(() => {
         if (isConversationMode) {
             console.log("Inactivity timeout, ending conversation mode.");
-            handleMicClick(); // Toggle conversation mode off
+            handleMicClick();
         }
     }, 120000); // 2 minutes
-  };
-  
-  const handleMicClick = () => {
-    const conversationState = !isConversationMode;
-    setIsConversationMode(conversationState);
+  }, [isConversationMode]);
 
-    if (conversationState) {
+  const handleMicClick = useCallback(() => {
+    const nextConversationState = !isConversationMode;
+    setIsConversationMode(nextConversationState);
+
+    if (nextConversationState) {
         startRecording();
     } else {
         stopRecording();
@@ -359,7 +301,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         if (audioPlayerRef.current) audioPlayerRef.current.pause();
         setIsPlayingAudio(false);
     }
-  };
+  }, [isConversationMode, startRecording, stopRecording]);
 
   useEffect(() => {
     const audioPlayer = new Audio();
@@ -378,9 +320,60 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
         stopRecording();
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConversationMode]);
+  }, [isConversationMode, startRecording, stopRecording]);
 
+  useEffect(() => {
+    if (avatar && messages.length === 0 && !localStorage.getItem(localStorageKey)) {
+        const stretchTest = async () => {
+          if (!avatar) return;
+          setIsLoading(true);
+          const userMessage: Message = {
+            id: `user-${Date.now()}`,
+            text: "What do you consider your greatest contribution to humanity, and what is your vision for the future?",
+            sender: 'user',
+            timestamp: Date.now(),
+          };
+
+          const newMessages = [userMessage];
+          setMessages(newMessages);
+
+          try {
+            const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+            const response = await generateAvatarResponse({
+              avatarRole: avatar.role,
+              identityContext: avatar.identityContext,
+              chatHistory: chatHistoryForAI,
+              userInput: userMessage.text,
+            });
+
+            const avatarMessage: Message = {
+              id: `avatar-${Date.now()}`,
+              text: response.response,
+              sender: 'avatar',
+              timestamp: Date.now(),
+            };
+            setMessages(prevMessages => [...prevMessages, avatarMessage]);
+          } catch (error) {
+            console.error('Error generating initial avatar response:', error);
+            toast({
+              variant: "destructive",
+              title: "Oh no! Something went wrong.",
+              description: "There was a problem communicating with the AI. Please try again.",
+            });
+            setMessages([]);
+          } finally {
+            setIsLoading(false);
+          }
+        };
+        stretchTest();
+    }
+  }, [avatar, messages.length, localStorageKey, setMessages, toast]);
+  
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    handleSendMessage(input);
+  };
+  
   const getPlaceholder = () => {
     if (isConversationMode) {
       if (isRecording) return "Listening...";
