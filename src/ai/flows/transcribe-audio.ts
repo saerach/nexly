@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -11,14 +12,14 @@
 import { ai, primaryModel } from '@/ai/genkit';
 import { z } from 'genkit';
 
-export const TranscribeAudioInputSchema = z.object({
+const TranscribeAudioInputSchema = z.object({
   audioDataUri: z.string().describe(
     "A an audio recording, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:audio/wav;base64,<encoded_data>'."
   ),
 });
 export type TranscribeAudioInput = z.infer<typeof TranscribeAudioInputSchema>;
 
-export const TranscribeAudioOutputSchema = z.object({
+const TranscribeAudioOutputSchema = z.object({
   text: z.string().describe('The transcribed text from the audio.'),
 });
 export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
