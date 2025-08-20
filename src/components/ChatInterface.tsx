@@ -214,7 +214,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
 
       let finalTranscript = '';
 
@@ -459,5 +458,3 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
-
-    
