@@ -76,7 +76,10 @@ export default function UniversalChat() {
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
   const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
-    if (!text.trim() && !photo) return;
+    if (!text.trim() && !photo) {
+      if (isConversationMode) startRecording();
+      return;
+    }
     
     const currentInput = text;
     const currentPhoto = photo;
@@ -176,6 +179,8 @@ export default function UniversalChat() {
             const { text } = await transcribeAudio({ audioDataUri: base64Audio });
             if (text) {
               await handleSendMessage(text);
+            } else {
+              if (isConversationMode) startRecording();
             }
           } catch (error) {
             console.error('Error transcribing audio:', error);
@@ -211,7 +216,7 @@ export default function UniversalChat() {
   };
   
   const startSilenceDetection = () => {
-    if (!audioContextRef.current || !analyserRef.current || !isConversationMode) return;
+    if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
     const analyser = analyserRef.current;
     const dataArray = new Uint8Array(analyser.frequencyBinCount);
     let silenceStart = Date.now();

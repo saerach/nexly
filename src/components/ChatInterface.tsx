@@ -165,7 +165,11 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   }, [avatar]);
 
   const handleSendMessage = async (messageText: string) => {
-    if (!messageText.trim() || !avatar) return;
+    if (!messageText.trim() || !avatar) {
+      if (isConversationMode) startRecording();
+      return;
+    }
+
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -252,6 +256,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             const { text } = await transcribeAudio({ audioDataUri: base64Audio });
             if (text) {
               await handleSendMessage(text);
+            } else {
+               if (isConversationMode) startRecording();
             }
           } catch (error) {
             console.error('Error transcribing audio:', error);
@@ -287,7 +293,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   };
   
   const startSilenceDetection = () => {
-    if (!audioContextRef.current || !analyserRef.current || !isConversationMode) return;
+    if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
     const analyser = analyserRef.current;
     const dataArray = new Uint8Array(analyser.frequencyBinCount);
     let silenceStart = Date.now();
