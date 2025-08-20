@@ -66,7 +66,10 @@ const generateAvatarResponseFlow = ai.defineFlow(
     for (const model of models) {
       try {
         const {output} = await generateAvatarResponsePrompt(input, {model});
-        return output!;
+        if (output) {
+          return output;
+        }
+        console.warn(`Model ${model} returned a null response, trying next model.`);
       } catch (e: any) {
         if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500')) {
           console.warn(`Model ${model} is unavailable, trying next model. Error: ${e.message}`);
