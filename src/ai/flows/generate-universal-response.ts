@@ -74,7 +74,7 @@ const generateUniversalResponseFlow = ai.defineFlow(
         const {output} = await generateUniversalResponsePrompt(input, {model});
         return output!;
       } catch (e: any) {
-        if (e.message?.includes('503') || e.message?.includes('429')) {
+        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500')) {
           console.warn(`Model ${model} is unavailable, trying next model. Error: ${e.message}`);
           continue; // Try the next model
         }
