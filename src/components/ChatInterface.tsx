@@ -19,7 +19,7 @@ interface ChatInterfaceProps {
 }
 
 const locations = [
-  "Cairo", "Baghdad", "Cordoba", "Athens", "Rome", "Florence", "Samarkand", "Alexandria", "Constantinople", "Fez", "Timbuktu"
+  "Cairo", "Baghdad", "Cordoba", "Athens", "Rome", "Florence", "Samarkand", "Alexandria", "Constantinople", "Fez", "Timbuktu", "Jerusalem", "Damascus", "Mecca", "Medina", "Isfahan", "Bukhara", "Kyoto", "Xi'an", "Beijing", "Nanjing", "Delhi", "Agra", "Venice", "Paris", "London", "Istanbul", "Marrakesh", "Granada", "Seville", "Toledo"
 ];
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
