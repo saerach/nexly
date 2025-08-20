@@ -50,7 +50,7 @@ const transcribeAudioFlow = ai.defineFlow(
             temperature: 0,
           },
         });
-        return { text: text() };
+        return { text };
       } catch (e: any) {
         if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500')) {
           console.warn(`Model ${model} is unavailable, trying next model. Error: ${e.message}`);
