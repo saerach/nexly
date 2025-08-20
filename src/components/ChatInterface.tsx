@@ -19,8 +19,20 @@ interface ChatInterfaceProps {
 }
 
 const locations = [
-  "Cairo", "Baghdad", "Cordoba", "Athens", "Rome", "Florence", "Samarkand", "Alexandria", "Constantinople", "Fez", "Timbuktu", "Jerusalem", "Damascus", "Mecca", "Medina", "Isfahan", "Bukhara", "Kyoto", "Xi'an", "Beijing", "Nanjing", "Delhi", "Agra", "Venice", "Paris", "London", "Istanbul", "Marrakesh", "Granada", "Seville", "Toledo"
+  // Middle East & North Africa
+  "Cairo", "Baghdad", "Cordoba", "Alexandria", "Constantinople", "Fez", "Timbuktu", "Jerusalem", "Damascus", "Mecca", "Medina", "Isfahan", "Bukhara", "Samarkand", "Marrakesh", "Granada", "Algiers", "Tunis", "Petra",
+  // Europe
+  "Athens", "Rome", "Florence", "Venice", "Paris", "London", "Istanbul", "Seville", "Toledo", "Moscow", "Stockholm", "Amsterdam", "Lisbon", "Dublin", "Vienna", "Prague", "Berlin",
+  // Asia
+  "Kyoto", "Xi'an", "Beijing", "Nanjing", "Delhi", "Agra", "Seoul", "Bangkok", "Jakarta", "Manila", "Hanoi", "Lahore", "Kolkata", "Hangzhou",
+  // Americas
+  "Mexico City", "Cusco", "New York", "Rio de Janeiro", "Buenos Aires", "Lima", "Tenochtitlan", "Teotihuacan", "Boston",
+  // Africa (Sub-Saharan)
+  "Great Zimbabwe", "Axum", "Kilwa Kisiwani", "Benin City", "Lalibela", "Mombasa",
+  // Oceania
+  "Sydney", "Auckland", "Nan Madol"
 ];
+
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
   return messages
@@ -252,7 +264,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
               <div className="flex items-center gap-1.5">
                 <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse"></div>
                  <p className="text-xs text-muted-foreground">
-                  {location ? `Active in ${location}` : 'Online'}
+                  {location ? `Online at ${location}` : 'Online'}
                 </p>
               </div>
             </div>
