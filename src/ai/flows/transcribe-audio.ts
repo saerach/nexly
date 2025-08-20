@@ -9,7 +9,7 @@
  * - TranscribeAudioOutput - The return type for the transcribeAudio function.
  */
 
-import { ai, primaryModel } from '@/ai/genkit';
+import { ai, models } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const TranscribeAudioInputSchema = z.object({
@@ -36,19 +36,30 @@ const transcribeAudioFlow = ai.defineFlow(
     outputSchema: TranscribeAudioOutputSchema,
   },
   async (input) => {
-    const { text } = await ai.generate({
-      model: primaryModel,
-      prompt: [
-        {
-          media: { url: input.audioDataUri },
-        },
-        { text: 'Transcribe the provided audio.' },
-      ],
-      config: {
-        temperature: 0,
-      },
-    });
-
-    return { text: text() };
+    for (const model of models) {
+      try {
+        const { text } = await ai.generate({
+          model: model,
+          prompt: [
+            {
+              media: { url: input.audioDataUri },
+            },
+            { text: 'Transcribe the provided audio.' },
+          ],
+          config: {
+            temperature: 0,
+          },
+        });
+        return { text: text() };
+      } catch (e: any) {
+        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500')) {
+          console.warn(`Model ${model} is unavailable, trying next model. Error: ${e.message}`);
+          continue; // Try the next model
+        }
+        // For other errors, re-throw them
+        throw e;
+      }
+    }
+    throw new Error('All models are currently unavailable for transcription. Please try again later.');
   }
 );
