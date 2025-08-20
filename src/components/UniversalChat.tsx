@@ -4,6 +4,7 @@
 import { useState, useRef, useEffect, ReactNode, useCallback } from 'react';
 import type { Message } from '@/lib/types';
 import { generateUniversalResponse } from '@/ai/flows/generate-universal-response';
+import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -60,33 +61,37 @@ export default function UniversalChat() {
   const [isRecording, setIsRecording] = useState(false);
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+
   const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
     if (!text.trim() && !photo) return;
-    setIsLoading(true);
+    
+    const currentInput = text;
+    const currentPhoto = photo;
+
     setInput('');
     setPhotoDataUri(null);
+    setIsLoading(true);
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
-      text,
+      text: currentInput,
       sender: 'user',
       timestamp: Date.now(),
-      photoDataUri: photo || undefined,
+      photoDataUri: currentPhoto || undefined,
     };
     
-    // Use a function for setMessages to ensure we have the latest state
-    setMessages(prevMessages => [...prevMessages, userMessage]);
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
 
     try {
-      // Pass the latest messages to the AI
-      const chatHistoryForAI = formatChatHistoryForAI([...messages, userMessage]);
+      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
       const response = await generateUniversalResponse({
         chatHistory: chatHistoryForAI,
-        userInput: text,
-        photoDataUri: photo || undefined,
+        userInput: currentInput,
+        photoDataUri: currentPhoto || undefined,
       });
 
       const assistantMessage: Message = {
@@ -116,59 +121,6 @@ export default function UniversalChat() {
   };
   
   useEffect(() => {
-    if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      
-      recognition.continuous = true; // Keep listening
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-
-      let finalTranscript = '';
-
-      recognition.onresult = (event: any) => {
-        let interimTranscript = '';
-
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
-          } else {
-            interimTranscript += event.results[i][0].transcript;
-          }
-        }
-        
-        setInput(finalTranscript + interimTranscript);
-        
-        if (finalTranscript.trim()) {
-            handleSendMessage(finalTranscript.trim());
-            finalTranscript = ''; // Reset for next utterance
-        }
-      };
-      
-      recognition.onerror = (event: any) => {
-        if (event.error === 'aborted' || event.error === 'no-speech' || event.error === 'network') {
-          console.warn('Speech recognition stopped or network issue.', event.error);
-          return;
-        }
-        console.error("Speech recognition error", event.error);
-        toast({
-          variant: "destructive",
-          title: "Speech Recognition Error",
-          description: event.error,
-        });
-        setIsRecording(false);
-      };
-
-      recognition.onend = () => {
-        // In continuous mode, onend is called when stop() is called.
-        // We only want to set recording to false when the user manually stops it.
-      };
-      
-      recognitionRef.current = recognition;
-    }
-  }, [toast, handleSendMessage]);
-
-  useEffect(() => {
     if (scrollAreaRef.current) {
         const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
         if (viewport) {
@@ -177,38 +129,63 @@ export default function UniversalChat() {
     }
   }, [messages]);
 
-  const handleMicClick = () => {
-    if (!recognitionRef.current) {
-        toast({
-        variant: "destructive",
-        title: "Browser Not Supported",
-        description: "Your browser does not support voice recognition.",
-        });
-        return;
-    }
-
+  const handleMicClick = async () => {
     if (isRecording) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {
-        console.error("Error stopping recognition:", e)
-      }
+      mediaRecorderRef.current?.stop();
       setIsRecording(false);
     } else {
       try {
-        setInput('');
-        setPhotoDataUri(null);
-        recognitionRef.current.start();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+          audioChunksRef.current.push(event.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          setIsLoading(true);
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = async () => {
+            const base64Audio = reader.result as string;
+            try {
+              const { text } = await transcribeAudio({ audioDataUri: base64Audio });
+              if (text) {
+                handleSendMessage(text);
+              } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Transcription Failed',
+                    description: 'Could not transcribe the audio. Please try again.',
+                });
+              }
+            } catch (error) {
+              console.error('Error transcribing audio:', error);
+              toast({
+                variant: 'destructive',
+                title: 'Transcription Error',
+                description: 'An error occurred during transcription.',
+              });
+            } finally {
+              setIsLoading(false);
+            }
+          };
+           // Stop all tracks on the stream
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
         setIsRecording(true);
-      } catch (e: any) {
-        if (e.name !== 'InvalidStateError') {
-          console.error("Failed to start speech recognition:", e);
-          toast({
-            variant: "destructive",
-            title: "Could not start recording",
-            description: "Please check microphone permissions.",
-          });
-        }
+      } catch (error) {
+        console.error('Error accessing microphone:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Microphone Error',
+          description: 'Could not access the microphone. Please check permissions.',
+        });
       }
     }
   };
@@ -424,5 +401,3 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
-
-    

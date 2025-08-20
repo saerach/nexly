@@ -5,6 +5,7 @@ import { useState, useRef, useEffect, ReactNode, FormEvent } from 'react';
 import type { Avatar, Message } from '@/lib/types';
 import useLocalStorage from '@/hooks/useLocalStorage';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
+import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,7 +86,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [location, setLocation] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
 
   useEffect(() => {
@@ -206,82 +208,64 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setIsLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      
-      recognition.continuous = true;
-      recognition.interimResults = true;
-
-      let finalTranscript = '';
-
-      recognition.onresult = (event: any) => {
-        let interimTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
-          } else {
-            interimTranscript += event.results[i][0].transcript;
-          }
-        }
-        setInput(finalTranscript + interimTranscript);
-        if (finalTranscript.trim()) {
-            handleSubmit(finalTranscript.trim());
-            finalTranscript = '';
-        }
-      };
-      
-      recognition.onerror = (event: any) => {
-         if (event.error === 'aborted' || event.error === 'no-speech' || event.error === 'network') {
-          console.warn('Speech recognition stopped or network issue.', event.error);
-          return;
-        }
-        console.error("Speech recognition error", event.error);
-        toast({
-          variant: "destructive",
-          title: "Speech Recognition Error",
-          description: event.error,
-        });
-        setIsRecording(false);
-      };
-      
-      recognitionRef.current = recognition;
-    }
-  }, [avatar, messages, toast]);
-
-   const handleMicClick = () => {
-    if (!recognitionRef.current) {
-        toast({
-        variant: "destructive",
-        title: "Browser Not Supported",
-        description: "Your browser does not support voice recognition.",
-        });
-        return;
-    }
-
+  
+  const handleMicClick = async () => {
     if (isRecording) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {
-        console.error("Error stopping recognition:", e)
-      }
+      mediaRecorderRef.current?.stop();
       setIsRecording(false);
     } else {
       try {
-        setInput('');
-        recognitionRef.current.start();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+          audioChunksRef.current.push(event.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          setIsLoading(true);
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
+          const reader = new FileReader();
+          reader.readAsDataURL(audioBlob);
+          reader.onloadend = async () => {
+            const base64Audio = reader.result as string;
+            try {
+              const { text } = await transcribeAudio({ audioDataUri: base64Audio });
+              if (text) {
+                handleSubmit(text);
+              } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Transcription Failed',
+                    description: 'Could not transcribe the audio. Please try again.',
+                });
+              }
+            } catch (error) {
+              console.error('Error transcribing audio:', error);
+              toast({
+                variant: 'destructive',
+                title: 'Transcription Error',
+                description: 'An error occurred during transcription.',
+              });
+            } finally {
+              setIsLoading(false);
+            }
+          };
+           // Stop all tracks on the stream
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
         setIsRecording(true);
-      } catch (e: any) {
-        if (e.name !== 'InvalidStateError') {
-          console.error("Failed to start speech recognition:", e);
-          toast({
-            variant: "destructive",
-            title: "Could not start recording",
-            description: "Please check microphone permissions.",
-          });
-        }
+      } catch (error) {
+        console.error('Error accessing microphone:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Microphone Error',
+          description: 'Could not access the microphone. Please check permissions.',
+        });
       }
     }
   };
