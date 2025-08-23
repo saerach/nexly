@@ -30,8 +30,7 @@ export async function transcribeAudio(input: TranscribeAudioInput): Promise<Tran
 }
 
 const transcriptionModels = [
-  'googleai/gemini-pro',
-  'googleai/gemini-1.5-pro',
+  'googleai/gemini-1.5-pro-latest',
 ];
 
 const transcribeAudioFlow = ai.defineFlow(
@@ -57,7 +56,7 @@ const transcribeAudioFlow = ai.defineFlow(
         });
         return { text };
       } catch (e: any) {
-        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500') || e.message?.includes('invalid argument')) {
+        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500') || e.message?.includes('invalid argument') || e.message?.includes('404')) {
           console.warn(`Model ${model} is unavailable or failed, trying next model. Error: ${e.message}`);
           continue; // Try the next model
         }
