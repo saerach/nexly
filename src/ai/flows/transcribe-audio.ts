@@ -30,8 +30,8 @@ export async function transcribeAudio(input: TranscribeAudioInput): Promise<Tran
 }
 
 const transcriptionModels = [
+  'googleai/gemini-pro',
   'googleai/gemini-1.5-pro',
-  'googleai/gemini-1.5-flash',
 ];
 
 const transcribeAudioFlow = ai.defineFlow(
