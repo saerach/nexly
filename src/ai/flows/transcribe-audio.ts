@@ -9,7 +9,7 @@
  * - TranscribeAudioOutput - The return type for the transcribeAudio function.
  */
 
-import { ai, models } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const TranscribeAudioInputSchema = z.object({
@@ -56,11 +56,11 @@ const transcribeAudioFlow = ai.defineFlow(
         });
         return { text };
       } catch (e: any) {
-        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500') || e.message?.includes('invalid argument') || e.message?.includes('404')) {
+        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500') || e.message?.includes('404')) {
           console.warn(`Model ${model} is unavailable or failed, trying next model. Error: ${e.message}`);
           continue; // Try the next model
         }
-        // For other errors, re-throw them
+        // For other errors, including invalid argument, re-throw them
         throw e;
       }
     }
