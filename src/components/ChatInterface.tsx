@@ -97,10 +97,84 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
+  const startRecording = useCallback(async () => {
+    if (isRecording || isPlayingAudio) return;
+  
+    try {
+      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
+        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      }
+      await audioContextRef.current.resume();
+  
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      setIsRecording(true);
+  
+      const source = audioContextRef.current.createMediaStreamSource(stream);
+      const analyser = audioContextRef.current.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+  
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+  
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+  
+      mediaRecorder.onstop = async () => {
+        setIsRecording(false);
+        if (audioChunksRef.current.length === 0) {
+          if (isConversationMode) startRecording();
+          return;
+        }
+        setIsTranscribing(true);
+        
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
+        audioChunksRef.current = [];
+
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = async () => {
+          const base64Audio = reader.result as string;
+          try {
+            const { text } = await transcribeAudio({ audioDataUri: base64Audio });
+            if (text.trim()) {
+              // eslint-disable-next-line @typescript-eslint/no-use-before-define
+              await handleSendMessage(text);
+            } else {
+               if (isConversationMode) startRecording();
+            }
+          } catch (error) {
+            console.error('Error transcribing audio:', error);
+            toast({ variant: 'destructive', title: 'Transcription Error' });
+            if (isConversationMode) startRecording();
+          } finally {
+            setIsTranscribing(false);
+          }
+        };
+      };
+  
+      mediaRecorder.start();
+      // eslint-disable-next-line @typescript-eslint/no-use-before-define
+      startSilenceDetection();
+      // eslint-disable-next-line @typescript-eslint/no-use-before-define
+      resetInactivityTimer();
+    } catch (error) {
+      console.error('Error accessing microphone:', error);
+      toast({ variant: 'destructive', title: 'Microphone Error' });
+      setIsRecording(false);
+      setIsConversationMode(false);
+    }
+  }, [isRecording, isPlayingAudio, isConversationMode, toast]);
+
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || !avatar) {
        if (isConversationMode) {
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
         startRecording();
        }
        return;
@@ -149,19 +223,16 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       const revertedMessages = messages.filter(m => m.id !== userMessage.id);
       setMessages(revertedMessages);
        if (isConversationMode) {
-         // eslint-disable-next-line @typescript-eslint/no-use-before-define
          startRecording();
        }
     } finally {
       setIsLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [avatar, messages, setMessages, toast, isConversationMode]);
+  }, [avatar, messages, setMessages, toast, isConversationMode, startRecording]);
 
   const handlePlayAudio = useCallback(async (text: string) => {
     if (!text.trim()) {
        if (isConversationMode) {
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
         startRecording();
        }
        return;
@@ -178,12 +249,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         toast({ variant: "destructive", title: "Could not play audio" });
         setIsPlayingAudio(false);
         if (isConversationMode) {
-          // eslint-disable-next-line @typescript-eslint/no-use-before-define
           startRecording();
         }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConversationMode, toast]);
+  }, [isConversationMode, toast, startRecording]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
@@ -206,7 +275,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             handleMicClick();
         }
     }, 120000); // 2 minutes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConversationMode]);
 
   const startSilenceDetection = useCallback(() => {
@@ -240,78 +308,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     requestAnimationFrame(checkSilence);
   }, [isConversationMode, isRecording, resetInactivityTimer, stopRecording]);
   
-  const startRecording = useCallback(async () => {
-    if (isRecording || isPlayingAudio) return;
-  
-    try {
-      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-      await audioContextRef.current.resume();
-  
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      setIsRecording(true);
-  
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      const analyser = audioContextRef.current.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-  
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      const localAudioChunks: Blob[] = [];
-  
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          localAudioChunks.push(event.data);
-        }
-      };
-  
-      mediaRecorder.onstop = async () => {
-        setIsRecording(false);
-        if (localAudioChunks.length === 0) {
-          setIsTranscribing(false);
-          if (isConversationMode) startRecording();
-          return;
-        }
-        setIsTranscribing(true);
-  
-        const audioBlob = new Blob(localAudioChunks, { type: 'audio/wav' });
-        const reader = new FileReader();
-        reader.readAsDataURL(audioBlob);
-        reader.onloadend = async () => {
-          const base64Audio = reader.result as string;
-          try {
-            const { text } = await transcribeAudio({ audioDataUri: base64Audio });
-            if (text.trim()) {
-              await handleSendMessage(text);
-            } else {
-               if (isConversationMode) startRecording();
-            }
-          } catch (error) {
-            console.error('Error transcribing audio:', error);
-            toast({ variant: 'destructive', title: 'Transcription Error' });
-            if (isConversationMode) startRecording();
-          } finally {
-            setIsTranscribing(false);
-          }
-        };
-      };
-  
-      mediaRecorder.start();
-      startSilenceDetection();
-      resetInactivityTimer();
-    } catch (error) {
-      console.error('Error accessing microphone:', error);
-      toast({ variant: 'destructive', title: 'Microphone Error' });
-      setIsRecording(false);
-      setIsConversationMode(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, startSilenceDetection, resetInactivityTimer, toast]);
-
   const handleMicClick = useCallback(() => {
     const nextConversationState = !isConversationMode;
     setIsConversationMode(nextConversationState);
