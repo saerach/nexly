@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, useEffect, ReactNode, useCallback, FormEvent } from 'react';
@@ -71,6 +70,7 @@ export default function UniversalChat() {
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
@@ -85,7 +85,6 @@ export default function UniversalChat() {
   }, []);
 
   const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
     if (!text.trim() && !photo) {
       if (isConversationMode) {
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
@@ -199,7 +198,9 @@ export default function UniversalChat() {
 
     const checkSilence = () => {
       if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording' || triggered) {
-        audioContext.close();
+         if (audioContext.state !== 'closed') {
+          audioContext.close();
+        }
         return;
       }
       
@@ -226,31 +227,32 @@ export default function UniversalChat() {
 
   const startRecording = useCallback(async () => {
     if (isRecording || isPlayingAudio) return;
+    audioChunksRef.current = [];
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       setIsRecording(true);
       
-      const audioChunks: Blob[] = [];
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          audioChunks.push(event.data);
+          audioChunksRef.current.push(event.data);
         }
       };
 
       mediaRecorder.onstop = async () => {
         setIsRecording(false);
-        if (audioChunks.length === 0) {
+        if (audioChunksRef.current.length === 0) {
           if (isConversationMode) startRecording();
           return;
         }
         setIsTranscribing(true);
         
-        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        audioChunksRef.current = [];
         const reader = new FileReader();
         reader.readAsDataURL(audioBlob);
         reader.onloadend = async () => {
@@ -557,5 +559,3 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
-
-    
