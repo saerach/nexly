@@ -96,7 +96,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
-
+  
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();
@@ -106,8 +106,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
-    // We don't close the audio context here to avoid race conditions.
-    // It will be closed when the component unmounts or conversation mode ends.
     setIsRecording(false);
   }, []);
 
@@ -116,7 +114,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     inactivityTimerRef.current = setTimeout(() => {
         if (isConversationMode) {
             console.log("Inactivity timeout, ending conversation mode.");
-            // This will call stopRecording and clean up via handleMicClick
             document.getElementById('mic-button')?.click();
         }
     }, 120000); // 2 minutes
@@ -158,16 +155,15 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     if (isRecording || isPlayingAudio) return;
 
     try {
-      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-      await audioContextRef.current.resume();
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = audioContext;
+      await audioContext.resume();
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      const analyser = audioContextRef.current.createAnalyser();
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       analyserRef.current = analyser;
@@ -175,8 +171,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
-      setIsRecording(true);
-
+      
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
@@ -200,9 +195,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           try {
             const { text } = await transcribeAudio({ audioDataUri: base64Audio });
             if (text.trim()) {
-              // The handleSendMessage function will be called here.
-              // It is defined later, so we need to make sure it's available.
-              // We'll pass it in the mic click handler.
               await (window as any).handleSendMessageRef?.(text);
             } else {
                if (isConversationMode) startRecording();
@@ -218,6 +210,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       };
 
       mediaRecorder.start();
+      setIsRecording(true);
       startSilenceDetection();
       resetInactivityTimer();
     } catch (error) {

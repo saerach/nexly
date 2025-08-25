@@ -132,16 +132,15 @@ export default function UniversalChat() {
     if (isRecording || isPlayingAudio) return;
     
     try {
-      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-      await audioContextRef.current.resume();
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = audioContext;
+      await audioContext.resume();
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      const analyser = audioContextRef.current.createAnalyser();
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       analyserRef.current = analyser;
@@ -149,7 +148,6 @@ export default function UniversalChat() {
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
-      setIsRecording(true);
       
       mediaRecorder.ondataavailable = (event) => {
         if(event.data.size > 0) {
@@ -188,6 +186,7 @@ export default function UniversalChat() {
       };
 
       mediaRecorder.start();
+      setIsRecording(true);
       startSilenceDetection();
       resetInactivityTimer();
     } catch (error) {
