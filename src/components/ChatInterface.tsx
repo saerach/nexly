@@ -102,10 +102,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     setIsRecording(true);
     try {
       audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      if (audioContextRef.current.state === 'suspended') {
-        await audioContextRef.current.resume();
-      }
-
+      
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       
@@ -572,5 +569,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
+
+    
 
     

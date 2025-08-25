@@ -80,9 +80,7 @@ export default function UniversalChat() {
     setIsRecording(true);
     try {
       audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      if (audioContextRef.current.state === 'suspended') {
-        await audioContextRef.current.resume();
-      }
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
@@ -541,5 +539,7 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
+
+    
 
     
