@@ -92,6 +92,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || !avatar) {
@@ -187,6 +189,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
     setIsRecording(false);
   }, []);
 
@@ -209,25 +215,26 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setIsRecording(true);
       resetInactivityTimer();
       
-      const audioChunks: Blob[] = [];
+      audioChunksRef.current = [];
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          audioChunks.push(event.data);
+          audioChunksRef.current.push(event.data);
         }
       };
 
       mediaRecorder.onstop = async () => {
         setIsRecording(false);
-        if (audioChunks.length === 0) {
+        if (audioChunksRef.current.length === 0) {
           if (isConversationMode) startRecording();
           return;
         }
         setIsTranscribing(true);
 
-        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        audioChunksRef.current = [];
         const reader = new FileReader();
         reader.readAsDataURL(audioBlob);
         reader.onloadend = async () => {
@@ -252,9 +259,9 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       mediaRecorder.start();
 
       // Silence detection
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const source = audioContext.createMediaStreamSource(stream);
-      const analyser = audioContext.createAnalyser();
+      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const source = audioContextRef.current.createMediaStreamSource(stream);
+      const analyser = audioContextRef.current.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       const dataArray = new Uint8Array(analyser.frequencyBinCount);
@@ -262,7 +269,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       let triggered = false;
       const checkSilence = () => {
         if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording' || triggered) {
-          if (audioContext.state !== 'closed') audioContext.close();
+          if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+              audioContextRef.current.close();
+              audioContextRef.current = null;
+          }
           return;
         }
         analyser.getByteTimeDomainData(dataArray);
@@ -572,6 +582,5 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
-
 
     
