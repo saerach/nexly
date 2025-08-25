@@ -89,34 +89,12 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop();
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    if (silenceTimerRef.current) {
-      clearTimeout(silenceTimerRef.current);
-    }
-    setIsRecording(false);
-  }, []);
-  
-  const handleSendMessage = useCallback(async (messageText: string) => {
-    if (!messageText.trim() || !avatar) {
-       if (isConversationMode) {
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
-        startRecording();
-       }
-       return;
-    }
+  const processAndSendMessage = useCallback(async (messageText: string) => {
+    if (!messageText.trim() || !avatar) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -148,7 +126,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setMessages(prevMessages => [...prevMessages, avatarMessage]);
       
       if (isConversationMode) {
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
         await handlePlayAudio(response.response);
       }
     } catch (error) {
@@ -160,19 +137,17 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       });
       const revertedMessages = messages.filter(m => m.id !== userMessage.id);
       setMessages(revertedMessages);
-       if (isConversationMode) {
-         // eslint-disable-next-line @typescript-eslint/no-use-before-define
-         startRecording();
-       }
     } finally {
       setIsLoading(false);
+      if (isConversationMode && !isPlayingAudio) {
+        startRecording();
+      }
     }
   }, [avatar, messages, setMessages, toast, isConversationMode]);
 
   const handlePlayAudio = useCallback(async (text: string) => {
     if (!text.trim()) {
        if (isConversationMode) {
-        // eslint-disable-next-line @typescript-eslint/no-use-before-define
         startRecording();
        }
        return;
@@ -183,28 +158,34 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         if (audioPlayerRef.current) {
             audioPlayerRef.current.src = audioDataUri;
             audioPlayerRef.current.play();
+        } else {
+            setIsPlayingAudio(false);
+            if (isConversationMode) startRecording();
         }
     } catch (error) {
         console.error('Error with TTS:', error);
         toast({ variant: "destructive", title: "Could not play audio" });
         setIsPlayingAudio(false);
         if (isConversationMode) {
-          // eslint-disable-next-line @typescript-eslint/no-use-before-define
           startRecording();
         }
     }
   }, [isConversationMode, toast]);
 
-  const resetInactivityTimer = useCallback(() => {
-    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
-    inactivityTimerRef.current = setTimeout(() => {
-        if (isConversationMode) {
-            // eslint-disable-next-line @typescript-eslint/no-use-before-define
-            handleMicClick();
-        }
-    }, 120000); // 2 minutes
-  }, [isConversationMode]);
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+  }, []);
 
+  const handleStop = useCallback(async () => {
+    setIsRecording(false);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+  }, []);
+  
   const startRecording = useCallback(async () => {
     if (isRecording || isPlayingAudio) return;
 
@@ -212,26 +193,25 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
-
-      mediaRecorder.ondataavailable = (event) => {
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      const audioChunks: Blob[] = [];
+      
+      recorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
+          audioChunks.push(event.data);
         }
       };
 
-      mediaRecorder.onstop = async () => {
-        setIsRecording(false);
-        if (audioChunksRef.current.length === 0) {
+      recorder.onstop = async () => {
+        await handleStop();
+        if (audioChunks.length === 0) {
           if (isConversationMode) startRecording();
           return;
         }
         setIsTranscribing(true);
 
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        audioChunksRef.current = [];
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
         const reader = new FileReader();
         reader.readAsDataURL(audioBlob);
         reader.onloadend = async () => {
@@ -239,21 +219,21 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           try {
             const { text } = await transcribeAudio({ audioDataUri: base64Audio });
             if (text.trim()) {
-              await handleSendMessage(text);
-            } else if (isConversationMode) {
+              await processAndSendMessage(text);
+            } else if(isConversationMode) {
               startRecording();
             }
           } catch (error) {
             console.error('Error transcribing audio:', error);
             toast({ variant: 'destructive', title: 'Transcription Error' });
-            if (isConversationMode) startRecording();
+            if(isConversationMode) startRecording();
           } finally {
             setIsTranscribing(false);
           }
         };
       };
       
-      mediaRecorder.start();
+      recorder.start(1000); // Timeslice to trigger ondataavailable periodically
       setIsRecording(true);
       resetInactivityTimer();
       
@@ -265,25 +245,30 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       source.connect(analyser);
       const dataArray = new Uint8Array(analyser.frequencyBinCount);
       let silenceStart = Date.now();
+      let silenceFrameCount = 0;
       
       const checkForSilence = () => {
         if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording') {
-            audioContext.close();
+            if (!audioContext.closed) audioContext.close();
             return;
         }
         analyser.getByteTimeDomainData(dataArray);
         const isSilent = dataArray.every(v => v === 128);
+
         if (isSilent) {
-            if (Date.now() - silenceStart > 2000) { // 2 seconds of silence
-                stopRecording();
-            }
+          silenceFrameCount++;
         } else {
-            silenceStart = Date.now();
+          silenceFrameCount = 0;
         }
-        requestAnimationFrame(checkForSilence);
+
+        if (silenceFrameCount > 100) { // Approx 1.6s of silence
+          stopRecording();
+          if (!audioContext.closed) audioContext.close();
+        } else {
+          requestAnimationFrame(checkForSilence);
+        }
       };
       checkForSilence();
-
 
     } catch (error) {
       console.error('Error accessing microphone:', error);
@@ -291,8 +276,16 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setIsRecording(false);
       if (isConversationMode) setIsConversationMode(false);
     }
-  }, [isRecording, isPlayingAudio, isConversationMode, toast, handleSendMessage, stopRecording, resetInactivityTimer]);
-
+  }, [isRecording, isPlayingAudio, isConversationMode, toast, processAndSendMessage, stopRecording, handleStop]);
+  
+  const resetInactivityTimer = useCallback(() => {
+    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+    inactivityTimerRef.current = setTimeout(() => {
+        if (isConversationMode) {
+            handleMicClick();
+        }
+    }, 120000); // 2 minutes
+  }, [isConversationMode]);
 
   const handleMicClick = useCallback(() => {
     const nextConversationState = !isConversationMode;
@@ -394,7 +387,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await handleSendMessage(input);
+    await processAndSendMessage(input);
   };
   
   const getPlaceholder = () => {
