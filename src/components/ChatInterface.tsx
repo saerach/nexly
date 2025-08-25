@@ -119,37 +119,65 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     }, 120000); // 2 minutes
   }, [isConversationMode]);
 
-  const startSilenceDetection = useCallback(() => {
-    if (!analyserRef.current || !isConversationMode || !mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording') return;
-    
-    const analyser = analyserRef.current;
-    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-    let silenceStart = Date.now();
+    const handleSendMessage = useCallback(async (messageText: string) => {
+    if (!messageText.trim() || !avatar) {
+       if (isConversationMode) {
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        startRecording();
+       }
+       return;
+    }
 
-    const checkSilence = () => {
-      if (!isRecording) return;
-      
-      analyser.getByteTimeDomainData(dataArray);
-      const isSilent = dataArray.every(v => v === 128);
-
-      if (isSilent) {
-        if (Date.now() - silenceStart > 2000) { // 2 seconds of silence
-          stopRecording();
-          return; 
-        }
-      } else {
-        silenceStart = Date.now();
-        resetInactivityTimer();
-      }
-      
-      if (isRecording) {
-        requestAnimationFrame(checkSilence);
-      }
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      text: messageText,
+      sender: 'user',
+      timestamp: Date.now(),
     };
-    
-    requestAnimationFrame(checkSilence);
-  }, [isConversationMode, isRecording, resetInactivityTimer, stopRecording]);
 
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+      const response = await generateAvatarResponse({
+        avatarRole: avatar.role,
+        identityContext: avatar.identityContext,
+        chatHistory: chatHistoryForAI,
+        userInput: messageText,
+      });
+
+      const avatarMessage: Message = {
+        id: `avatar-${Date.now()}`,
+        text: response.response,
+        sender: 'avatar',
+        timestamp: Date.now(),
+      };
+      setMessages(prevMessages => [...prevMessages, avatarMessage]);
+      
+      if (isConversationMode) {
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        await handlePlayAudio(response.response);
+      }
+    } catch (error) {
+      console.error('Error generating avatar response:', error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "There was a problem communicating with the AI. Please try again.",
+      });
+      const revertedMessages = messages.filter(m => m.id !== userMessage.id);
+      setMessages(revertedMessages);
+       if (isConversationMode) {
+         // eslint-disable-next-line @typescript-eslint/no-use-before-define
+         startRecording();
+       }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [avatar, messages, setMessages, toast, isConversationMode]);
 
   const startRecording = useCallback(async () => {
     if (isRecording || isPlayingAudio) return;
@@ -196,7 +224,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
           try {
             const { text } = await transcribeAudio({ audioDataUri: base64Audio });
             if (text.trim()) {
-              await (window as any).handleSendMessageRef?.(text);
+              await handleSendMessage(text);
             } else {
                if (isConversationMode) startRecording();
             }
@@ -212,6 +240,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
 
       mediaRecorder.start();
       setIsRecording(true);
+      // eslint-disable-next-line @typescript-eslint/no-use-before-define
       startSilenceDetection();
       resetInactivityTimer();
     } catch (error) {
@@ -220,7 +249,38 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setIsRecording(false);
       setIsConversationMode(false);
     }
-  }, [isRecording, isPlayingAudio, isConversationMode, startSilenceDetection, resetInactivityTimer, toast]);
+  }, [isRecording, isPlayingAudio, isConversationMode, resetInactivityTimer, toast, handleSendMessage]);
+
+  const startSilenceDetection = useCallback(() => {
+    if (!analyserRef.current || !isConversationMode || !mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording') return;
+    
+    const analyser = analyserRef.current;
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    let silenceStart = Date.now();
+
+    const checkSilence = () => {
+      if (!isRecording) return;
+      
+      analyser.getByteTimeDomainData(dataArray);
+      const isSilent = dataArray.every(v => v === 128);
+
+      if (isSilent) {
+        if (Date.now() - silenceStart > 2000) { // 2 seconds of silence
+          stopRecording();
+          return; 
+        }
+      } else {
+        silenceStart = Date.now();
+        resetInactivityTimer();
+      }
+      
+      if (isRecording) {
+        requestAnimationFrame(checkSilence);
+      }
+    };
+    
+    requestAnimationFrame(checkSilence);
+  }, [isConversationMode, isRecording, resetInactivityTimer, stopRecording]);
 
   const handlePlayAudio = useCallback(async (text: string) => {
     if (!text.trim()) {
@@ -241,69 +301,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         if (isConversationMode) startRecording();
     }
   }, [isConversationMode, toast, startRecording]);
-
-  const handleSendMessage = useCallback(async (messageText: string) => {
-    if (!messageText.trim() || !avatar) {
-       if (isConversationMode) startRecording();
-       return;
-    }
-
-    const userMessage: Message = {
-      id: `user-${Date.now()}`,
-      text: messageText,
-      sender: 'user',
-      timestamp: Date.now(),
-    };
-
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
-    setInput('');
-    setIsLoading(true);
-
-    try {
-      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
-      const response = await generateAvatarResponse({
-        avatarRole: avatar.role,
-        identityContext: avatar.identityContext,
-        chatHistory: chatHistoryForAI,
-        userInput: messageText,
-      });
-
-      const avatarMessage: Message = {
-        id: `avatar-${Date.now()}`,
-        text: response.response,
-        sender: 'avatar',
-        timestamp: Date.now(),
-      };
-      setMessages(prevMessages => [...prevMessages, avatarMessage]);
-      
-      if (isConversationMode) {
-        await handlePlayAudio(response.response);
-      }
-    } catch (error) {
-      console.error('Error generating avatar response:', error);
-      toast({
-        variant: "destructive",
-        title: "Oh no! Something went wrong.",
-        description: "There was a problem communicating with the AI. Please try again.",
-      });
-      const revertedMessages = messages.filter(m => m.id !== userMessage.id);
-      setMessages(revertedMessages);
-       if (isConversationMode) {
-         startRecording();
-       }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [avatar, messages, setMessages, toast, isConversationMode, handlePlayAudio, startRecording]);
-
-  // Expose handleSendMessage globally for the onstop handler
-  useEffect(() => {
-    (window as any).handleSendMessageRef = handleSendMessage;
-    return () => {
-      delete (window as any).handleSendMessageRef;
-    }
-  }, [handleSendMessage]);
 
   const handleMicClick = useCallback(() => {
     const nextConversationState = !isConversationMode;
@@ -404,7 +401,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         };
         stretchTest();
     }
-  }, [avatar, messages.length, localStorageKey, setMessages, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avatar, localStorageKey, setMessages, toast]);
   
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
