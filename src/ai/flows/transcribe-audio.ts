@@ -26,11 +26,19 @@ export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
 
 
 export async function transcribeAudio(input: TranscribeAudioInput): Promise<TranscribeAudioOutput> {
+  // Simple validation to prevent sending empty audio data
+  const base64Data = input.audioDataUri.split(',')[1];
+  if (!base64Data || base64Data.trim() === '') {
+    console.warn('Empty audio data received. Skipping transcription.');
+    return { text: '' };
+  }
   return transcribeAudioFlow(input);
 }
 
 const transcriptionModels = [
-  'googleai/gemini-1.5-pro-latest',
+  'googleai/gemini-1.5-pro',
+  'googleai/gemini-1.5-flash',
+  'googleai/gemini-2.5-flash-lite',
 ];
 
 const transcribeAudioFlow = ai.defineFlow(
