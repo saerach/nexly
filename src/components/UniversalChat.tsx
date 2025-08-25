@@ -75,6 +75,29 @@ export default function UniversalChat() {
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
+  let startRecording: () => Promise<void>;
+  let stopRecording: () => void;
+
+  const handlePlayAudio = useCallback(async (text: string) => {
+    if (!text) {
+       if (isConversationMode) startRecording();
+       return;
+    };
+    setIsPlayingAudio(true);
+    try {
+        const { audioDataUri } = await textToSpeech({ text });
+        if (audioPlayerRef.current) {
+            audioPlayerRef.current.src = audioDataUri;
+            audioPlayerRef.current.play();
+        }
+    } catch (error) {
+        console.error('Error with TTS:', error);
+        toast({ variant: "destructive", title: "Could not play audio" });
+        setIsPlayingAudio(false);
+        if (isConversationMode) startRecording();
+    }
+  }, [isConversationMode, toast]);
+
   const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
     if (!text.trim() && !photo) {
       if (isConversationMode) startRecording();
@@ -116,7 +139,7 @@ export default function UniversalChat() {
       setMessages(prevMessages => [...prevMessages, assistantMessage]);
 
       if (isConversationMode) {
-        handlePlayAudio(response.response);
+        await handlePlayAudio(response.response);
       }
     } catch (error) {
       console.error('Error generating universal response:', error);
@@ -132,9 +155,45 @@ export default function UniversalChat() {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, toast, isConversationMode]);
+  }, [messages, toast, isConversationMode, handlePlayAudio]);
   
-  const stopRecording = useCallback(() => {
+  const resetInactivityTimer = useCallback(() => {
+    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+    inactivityTimerRef.current = setTimeout(() => {
+        if (isConversationMode) {
+            console.log("Inactivity timeout, ending conversation mode.");
+            handleMicClick();
+        }
+    }, 120000); // 2 minutes
+  }, [isConversationMode]);
+
+  const startSilenceDetection = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
+    const analyser = analyserRef.current;
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    let silenceStart = Date.now();
+
+    const checkSilence = () => {
+      if (!isRecording) return;
+      analyser.getByteTimeDomainData(dataArray);
+      const isSilent = dataArray.every(v => v === 128);
+
+      if (isSilent) {
+        if (Date.now() - silenceStart > 2000) {
+          stopRecording();
+          return;
+        }
+      } else {
+        silenceStart = Date.now();
+        resetInactivityTimer();
+      }
+      
+      if (isRecording) requestAnimationFrame(checkSilence);
+    };
+    requestAnimationFrame(checkSilence);
+  }, [isConversationMode, isRecording, resetInactivityTimer]);
+
+  stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();
     }
@@ -147,7 +206,7 @@ export default function UniversalChat() {
     setIsRecording(false);
   }, []);
 
-  const startRecording = useCallback(async () => {
+  startRecording = useCallback(async () => {
     if (isRecording || isPlayingAudio) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -200,63 +259,7 @@ export default function UniversalChat() {
       toast({ variant: 'destructive', title: 'Microphone Error' });
       setIsConversationMode(false);
     }
-  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast]);
-
-  const startSilenceDetection = useCallback(() => {
-    if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
-    const analyser = analyserRef.current;
-    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-    let silenceStart = Date.now();
-
-    const checkSilence = () => {
-      if (!isRecording) return;
-      analyser.getByteTimeDomainData(dataArray);
-      const isSilent = dataArray.every(v => v === 128);
-
-      if (isSilent) {
-        if (Date.now() - silenceStart > 2000) {
-          stopRecording();
-          return;
-        }
-      } else {
-        silenceStart = Date.now();
-        resetInactivityTimer();
-      }
-      
-      if (isRecording) requestAnimationFrame(checkSilence);
-    };
-    requestAnimationFrame(checkSilence);
-  }, [isConversationMode, isRecording, stopRecording]);
-
-  const handlePlayAudio = useCallback(async (text: string) => {
-    if (!text) {
-       if (isConversationMode) startRecording();
-       return;
-    };
-    setIsPlayingAudio(true);
-    try {
-        const { audioDataUri } = await textToSpeech({ text });
-        if (audioPlayerRef.current) {
-            audioPlayerRef.current.src = audioDataUri;
-            audioPlayerRef.current.play();
-        }
-    } catch (error) {
-        console.error('Error with TTS:', error);
-        toast({ variant: "destructive", title: "Could not play audio" });
-        setIsPlayingAudio(false);
-        if (isConversationMode) startRecording();
-    }
-  }, [isConversationMode, startRecording, toast]);
-
-  const resetInactivityTimer = useCallback(() => {
-    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
-    inactivityTimerRef.current = setTimeout(() => {
-        if (isConversationMode) {
-            console.log("Inactivity timeout, ending conversation mode.");
-            handleMicClick();
-        }
-    }, 120000); // 2 minutes
-  }, [isConversationMode]);
+  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast, startSilenceDetection, resetInactivityTimer]);
 
   const handleMicClick = useCallback(() => {
     const nextConversationState = !isConversationMode;
@@ -302,7 +305,7 @@ export default function UniversalChat() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    handleSendMessage(input, photoDataUri);
+    await handleSendMessage(input, photoDataUri);
   };
   
   const handleImageClick = () => {

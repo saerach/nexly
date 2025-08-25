@@ -96,19 +96,29 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  
+  let startRecording: () => Promise<void>;
+  let stopRecording: () => void;
 
-  useEffect(() => {
-    setLocation(locations[Math.floor(Math.random() * locations.length)]);
-  }, [avatar]);
-
-  useEffect(() => {
-    if (scrollAreaRef.current) {
-        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
-        if (viewport) {
-            viewport.scrollTop = viewport.scrollHeight;
+  const handlePlayAudio = useCallback(async (text: string) => {
+    if (!text) {
+       if (isConversationMode) startRecording();
+       return;
+    };
+    setIsPlayingAudio(true);
+    try {
+        const { audioDataUri } = await textToSpeech({ text });
+        if (audioPlayerRef.current) {
+            audioPlayerRef.current.src = audioDataUri;
+            audioPlayerRef.current.play();
         }
+    } catch (error) {
+        console.error('Error with TTS:', error);
+        toast({ variant: "destructive", title: "Could not play audio" });
+        setIsPlayingAudio(false);
+        if (isConversationMode) startRecording();
     }
-  }, [messages]);
+  }, [isConversationMode, toast]);
 
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || !avatar) {
@@ -146,7 +156,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setMessages(prevMessages => [...prevMessages, avatarMessage]);
       
       if (isConversationMode) {
-        handlePlayAudio(response.response);
+        await handlePlayAudio(response.response);
       }
     } catch (error) {
       console.error('Error generating avatar response:', error);
@@ -163,9 +173,45 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [avatar, messages, setMessages, toast, isConversationMode]);
+  }, [avatar, messages, setMessages, toast, isConversationMode, handlePlayAudio]);
 
-  const stopRecording = useCallback(() => {
+  const resetInactivityTimer = useCallback(() => {
+    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
+    inactivityTimerRef.current = setTimeout(() => {
+        if (isConversationMode) {
+            console.log("Inactivity timeout, ending conversation mode.");
+            handleMicClick();
+        }
+    }, 120000); // 2 minutes
+  }, [isConversationMode]);
+
+  const startSilenceDetection = useCallback(() => {
+    if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
+    const analyser = analyserRef.current;
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    let silenceStart = Date.now();
+
+    const checkSilence = () => {
+      if (!isRecording) return;
+      analyser.getByteTimeDomainData(dataArray);
+      const isSilent = dataArray.every(v => v === 128);
+
+      if (isSilent) {
+        if (Date.now() - silenceStart > 2000) {
+          stopRecording();
+          return; 
+        }
+      } else {
+        silenceStart = Date.now();
+        resetInactivityTimer();
+      }
+      
+      if (isRecording) requestAnimationFrame(checkSilence);
+    };
+    requestAnimationFrame(checkSilence);
+  }, [isConversationMode, isRecording, resetInactivityTimer]);
+  
+  stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();
     }
@@ -178,7 +224,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     setIsRecording(false);
   }, []);
 
-  const startRecording = useCallback(async () => {
+  startRecording = useCallback(async () => {
     if (isRecording || isPlayingAudio) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -231,63 +277,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       toast({ variant: 'destructive', title: 'Microphone Error' });
       setIsConversationMode(false);
     }
-  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast]);
-
-  const startSilenceDetection = useCallback(() => {
-    if (!audioContextRef.current || !analyserRef.current || !isConversationMode || mediaRecorderRef.current?.state !== 'recording') return;
-    const analyser = analyserRef.current;
-    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-    let silenceStart = Date.now();
-
-    const checkSilence = () => {
-      if (!isRecording) return;
-      analyser.getByteTimeDomainData(dataArray);
-      const isSilent = dataArray.every(v => v === 128);
-
-      if (isSilent) {
-        if (Date.now() - silenceStart > 2000) {
-          stopRecording();
-          return; 
-        }
-      } else {
-        silenceStart = Date.now();
-        resetInactivityTimer();
-      }
-      
-      if (isRecording) requestAnimationFrame(checkSilence);
-    };
-    requestAnimationFrame(checkSilence);
-  }, [isConversationMode, isRecording, stopRecording]);
-
-  const handlePlayAudio = useCallback(async (text: string) => {
-    if (!text) {
-       if (isConversationMode) startRecording();
-       return;
-    };
-    setIsPlayingAudio(true);
-    try {
-        const { audioDataUri } = await textToSpeech({ text });
-        if (audioPlayerRef.current) {
-            audioPlayerRef.current.src = audioDataUri;
-            audioPlayerRef.current.play();
-        }
-    } catch (error) {
-        console.error('Error with TTS:', error);
-        toast({ variant: "destructive", title: "Could not play audio" });
-        setIsPlayingAudio(false);
-        if (isConversationMode) startRecording();
-    }
-  }, [isConversationMode, startRecording, toast]);
-
-  const resetInactivityTimer = useCallback(() => {
-    if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current);
-    inactivityTimerRef.current = setTimeout(() => {
-        if (isConversationMode) {
-            console.log("Inactivity timeout, ending conversation mode.");
-            handleMicClick();
-        }
-    }, 120000); // 2 minutes
-  }, [isConversationMode]);
+  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast, startSilenceDetection, resetInactivityTimer]);
 
   const handleMicClick = useCallback(() => {
     const nextConversationState = !isConversationMode;
@@ -303,6 +293,19 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     }
   }, [isConversationMode, startRecording, stopRecording]);
 
+  useEffect(() => {
+    setLocation(locations[Math.floor(Math.random() * locations.length)]);
+  }, [avatar]);
+
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
+        if (viewport) {
+            viewport.scrollTop = viewport.scrollHeight;
+        }
+    }
+  }, [messages]);
+  
   useEffect(() => {
     const audioPlayer = new Audio();
     audioPlayerRef.current = audioPlayer;
@@ -371,7 +374,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    handleSendMessage(input);
+    await handleSendMessage(input);
   };
   
   const getPlaceholder = () => {
