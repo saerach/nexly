@@ -26,7 +26,6 @@ export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
 
 
 export async function transcribeAudio(input: TranscribeAudioInput): Promise<TranscribeAudioOutput> {
-  // Simple validation to prevent sending empty audio data
   const base64Data = input.audioDataUri.split(',')[1];
   if (!base64Data || base64Data.trim() === '') {
     console.warn('Empty audio data received. Skipping transcription.');
@@ -35,12 +34,6 @@ export async function transcribeAudio(input: TranscribeAudioInput): Promise<Tran
   return transcribeAudioFlow(input);
 }
 
-const transcriptionModels = [
-  'googleai/gemini-1.5-pro',
-  'googleai/gemini-1.5-flash',
-  'googleai/gemini-2.5-flash-lite',
-];
-
 const transcribeAudioFlow = ai.defineFlow(
   {
     name: 'transcribeAudioFlow',
@@ -48,30 +41,18 @@ const transcribeAudioFlow = ai.defineFlow(
     outputSchema: TranscribeAudioOutputSchema,
   },
   async (input) => {
-    for (const model of transcriptionModels) {
-      try {
-        const { text } = await ai.generate({
-          model: model,
-          prompt: [
-            {
-              media: { url: input.audioDataUri },
-            },
-            { text: 'Transcribe the provided audio.' },
-          ],
-          config: {
-            temperature: 0.9,
-          },
-        });
-        return { text };
-      } catch (e: any) {
-        if (e.message?.includes('503') || e.message?.includes('429') || e.message?.includes('500') || e.message?.includes('404')) {
-          console.warn(`Model ${model} is unavailable or failed, trying next model. Error: ${e.message}`);
-          continue; // Try the next model
-        }
-        // For other errors, including invalid argument, re-throw them
-        throw e;
-      }
-    }
-    throw new Error('All models are currently unavailable for transcription. Please try again later.');
+    const { text } = await ai.generate({
+      model: 'googleai/gemini-1.5-pro',
+      prompt: [
+        {
+          media: { url: input.audioDataUri },
+        },
+        { text: 'Transcribe the provided audio.' },
+      ],
+      config: {
+        temperature: 0.9,
+      },
+    });
+    return { text };
   }
 );
