@@ -104,6 +104,7 @@ export default function UniversalChat() {
       }
       
       mediaRecorder.onstop = async () => {
+        setIsRecording(false);
         setIsTranscribing(true);
         if (audioChunksRef.current.length === 0) {
           setIsTranscribing(false);

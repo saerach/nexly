@@ -126,6 +126,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       };
 
       mediaRecorder.onstop = async () => {
+        setIsRecording(false);
         setIsTranscribing(true);
         if (audioChunksRef.current.length === 0) {
           setIsTranscribing(false);
