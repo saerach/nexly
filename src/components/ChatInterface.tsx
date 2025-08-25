@@ -101,13 +101,14 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     if (isRecording || isPlayingAudio) return;
     setIsRecording(true);
     try {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContextRef.current = audioContext;
+
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      const analyser = audioContextRef.current.createAnalyser();
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       analyserRef.current = analyser;
@@ -569,7 +570,5 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
-
-    
 
     
