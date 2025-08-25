@@ -75,6 +75,147 @@ export default function UniversalChat() {
   const streamRef = useRef<MediaStream | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
+  const handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
+    if (!text.trim() && !photo) {
+      if (isConversationMode) startRecording();
+      return;
+    }
+    
+    const currentInput = text;
+    const currentPhoto = photo;
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      text: currentInput,
+      sender: 'user',
+      timestamp: Date.now(),
+      photoDataUri: currentPhoto || undefined,
+    };
+    
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
+
+    setInput('');
+    setPhotoDataUri(null);
+    setIsLoading(true);
+
+    try {
+      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
+      const response = await generateUniversalResponse({
+        chatHistory: chatHistoryForAI,
+        userInput: currentInput,
+        photoDataUri: currentPhoto || undefined,
+      });
+
+      const assistantMessage: Message = {
+        id: `avatar-${Date.now()}`,
+        text: response.response,
+        sender: 'avatar',
+        timestamp: Date.now(),
+      };
+      setMessages(prevMessages => [...prevMessages, assistantMessage]);
+
+      if (isConversationMode) {
+        await handlePlayAudio(response.response);
+      }
+    } catch (error) {
+      console.error('Error generating universal response:', error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "There was a problem communicating with the AI. Please try again.",
+      });
+      setMessages(messages);
+       if (isConversationMode) {
+         startRecording();
+       }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [messages, toast, isConversationMode]);
+
+  const handlePlayAudio = useCallback(async (text: string) => {
+    if (!text.trim()) {
+       if (isConversationMode) startRecording();
+       return;
+    };
+    setIsPlayingAudio(true);
+    try {
+        const { audioDataUri } = await textToSpeech({ text });
+        if (audioPlayerRef.current) {
+            audioPlayerRef.current.src = audioDataUri;
+            audioPlayerRef.current.play();
+        }
+    } catch (error) {
+        console.error('Error with TTS:', error);
+        toast({ variant: "destructive", title: "Could not play audio" });
+        setIsPlayingAudio(false);
+        if (isConversationMode) startRecording();
+    }
+  }, [isConversationMode, toast]);
+
+  const startRecording = useCallback(async () => {
+    if (isRecording || isPlayingAudio) return;
+    try {
+      const currentAudioContext = audioContextRef.current ?? new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (!audioContextRef.current) {
+        audioContextRef.current = currentAudioContext;
+      }
+      
+      if (currentAudioContext.state === 'suspended') {
+        await currentAudioContext.resume();
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const source = currentAudioContext.createMediaStreamSource(stream);
+      const analyser = currentAudioContext.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => audioChunksRef.current.push(event.data);
+      
+      mediaRecorder.onstop = async () => {
+        setIsTranscribing(true);
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = async () => {
+          const base64Audio = reader.result as string;
+          try {
+            const { text } = await transcribeAudio({ audioDataUri: base64Audio });
+            if (text.trim()) {
+              await handleSendMessage(text);
+            } else {
+              if (isConversationMode) startRecording();
+            }
+          } catch (error) {
+            console.error('Error transcribing audio:', error);
+            toast({ variant: 'destructive', title: 'Transcription Error' });
+            if (isConversationMode) startRecording();
+          } finally {
+            setIsTranscribing(false);
+          }
+        };
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+      startSilenceDetection();
+      resetInactivityTimer();
+    } catch (error) {
+      console.error('Error accessing microphone:', error);
+      toast({ variant: 'destructive', title: 'Microphone Error' });
+      setIsConversationMode(false);
+    }
+  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast]);
+
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current?.state === "recording") {
       mediaRecorderRef.current.stop();
@@ -137,146 +278,6 @@ export default function UniversalChat() {
     };
     requestAnimationFrame(checkSilence);
   }, [isConversationMode, isRecording, resetInactivityTimer, stopRecording]);
-
-  var startRecording = useCallback(async () => {
-    if (isRecording || isPlayingAudio) return;
-    try {
-       if (!audioContextRef.current) {
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        audioContextRef.current = audioContext;
-      }
-      if (audioContextRef.current.state === 'suspended') {
-        await audioContextRef.current.resume();
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      const analyser = audioContextRef.current.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
-
-      mediaRecorder.ondataavailable = (event) => audioChunksRef.current.push(event.data);
-      
-      mediaRecorder.onstop = async () => {
-        setIsTranscribing(true);
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/wav' });
-        const reader = new FileReader();
-        reader.readAsDataURL(audioBlob);
-        reader.onloadend = async () => {
-          const base64Audio = reader.result as string;
-          try {
-            const { text } = await transcribeAudio({ audioDataUri: base64Audio });
-            if (text.trim()) {
-              await handleSendMessage(text);
-            } else {
-              if (isConversationMode) startRecording();
-            }
-          } catch (error) {
-            console.error('Error transcribing audio:', error);
-            toast({ variant: 'destructive', title: 'Transcription Error' });
-            if (isConversationMode) startRecording();
-          } finally {
-            setIsTranscribing(false);
-          }
-        };
-      };
-
-      mediaRecorder.start();
-      setIsRecording(true);
-      startSilenceDetection();
-      resetInactivityTimer();
-    } catch (error) {
-      console.error('Error accessing microphone:', error);
-      toast({ variant: 'destructive', title: 'Microphone Error' });
-      setIsConversationMode(false);
-    }
-  }, [isRecording, isPlayingAudio, isConversationMode, handleSendMessage, toast, startSilenceDetection, resetInactivityTimer]);
-
-  const handlePlayAudio = useCallback(async (text: string) => {
-    if (!text.trim()) {
-       if (isConversationMode) startRecording();
-       return;
-    };
-    setIsPlayingAudio(true);
-    try {
-        const { audioDataUri } = await textToSpeech({ text });
-        if (audioPlayerRef.current) {
-            audioPlayerRef.current.src = audioDataUri;
-            audioPlayerRef.current.play();
-        }
-    } catch (error) {
-        console.error('Error with TTS:', error);
-        toast({ variant: "destructive", title: "Could not play audio" });
-        setIsPlayingAudio(false);
-        if (isConversationMode) startRecording();
-    }
-  }, [isConversationMode, toast, startRecording]);
-
-  var handleSendMessage = useCallback(async (text: string, photo?: string | null) => {
-    if (!text.trim() && !photo) {
-      if (isConversationMode) startRecording();
-      return;
-    }
-    
-    const currentInput = text;
-    const currentPhoto = photo;
-
-    const userMessage: Message = {
-      id: `user-${Date.now()}`,
-      text: currentInput,
-      sender: 'user',
-      timestamp: Date.now(),
-      photoDataUri: currentPhoto || undefined,
-    };
-    
-    const newMessages = [...messages, userMessage];
-    setMessages(newMessages);
-
-    setInput('');
-    setPhotoDataUri(null);
-    setIsLoading(true);
-
-    try {
-      const chatHistoryForAI = formatChatHistoryForAI(newMessages);
-      const response = await generateUniversalResponse({
-        chatHistory: chatHistoryForAI,
-        userInput: currentInput,
-        photoDataUri: currentPhoto || undefined,
-      });
-
-      const assistantMessage: Message = {
-        id: `avatar-${Date.now()}`,
-        text: response.response,
-        sender: 'avatar',
-        timestamp: Date.now(),
-      };
-      setMessages(prevMessages => [...prevMessages, assistantMessage]);
-
-      if (isConversationMode) {
-        await handlePlayAudio(response.response);
-      }
-    } catch (error) {
-      console.error('Error generating universal response:', error);
-      toast({
-        variant: "destructive",
-        title: "Oh no! Something went wrong.",
-        description: "There was a problem communicating with the AI. Please try again.",
-      });
-      setMessages(messages);
-       if (isConversationMode) {
-         startRecording();
-       }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [messages, toast, isConversationMode, handlePlayAudio, startRecording]);
   
   useEffect(() => {
     const audioPlayer = new Audio();
