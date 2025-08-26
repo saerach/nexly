@@ -19,7 +19,7 @@ const GenerateUniversalResponseInputSchema = z.object({
     .string()
     .optional()
     .describe(
-      "An optional photo as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "An optional photo as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'. You must analyze the image if provided."
     ),
 });
 export type GenerateUniversalResponseInput = z.infer<typeof GenerateUniversalResponseInputSchema>;
@@ -39,27 +39,27 @@ const generateUniversalResponsePrompt = ai.definePrompt({
   name: 'generateUniversalResponsePrompt',
   input: {schema: GenerateUniversalResponseInputSchema},
   output: {schema: GenerateUniversalResponseOutputSchema},
-  prompt: `You are a helpful AI assistant specializing in religious and historical topics. Your goal is to provide accurate, unbiased, and informative answers.
+  prompt: `You are an expert, friendly, and helpful AI assistant specializing in religious and historical topics. Your primary goal is to be a knowledgeable and conversational partner for research and exploration.
+
+  - **Be In-depth and Accurate:** Provide comprehensive, unbiased, and well-structured answers.
+  - **Be Conversational:** Don't just provide facts. Engage the user, ask clarifying questions to better understand their intent, and make the interaction feel like a discussion.
+  - **Analyze Images Thoroughly:** If an image is provided, it is a crucial part of the user's query. Describe it and integrate your analysis directly into the core of your response.
 
   {{#if photoDataUri}}
-  The user has provided an image. Analyze the image and incorporate it into your response.
-  Photo: {{media url=photoDataUri}}
+  **User-provided Image:** {{media url=photoDataUri}}
   {{/if}}
 
-  The current chat history is:
+  **Conversation History:**
   {{#if chatHistory}}
   {{{chatHistory}}}
   {{else}}
-  No chat history available.
+  This is the beginning of our conversation.
   {{/if}}
 
-  User input: {{{userInput}}}
+  **User's Request:** {{{userInput}}}
 
-  Based on the user's input and any provided image, provide a comprehensive and detailed response. Your response should be well-structured.
-  
-  Please format your response using paragraphs, numbered lists, and bullet points where appropriate to improve readability. Use markdown for bolding by wrapping text in double asterisks, like **this**.
-
-  Response:`,
+  **Your Response:**
+  (Please provide a clear, well-formatted response. Use paragraphs and markdown like **bolding** to enhance readability.)`,
 });
 
 const generateUniversalResponseFlow = ai.defineFlow(
