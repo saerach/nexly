@@ -150,7 +150,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   }, []);
 
   const handleStartRecording = useCallback(async () => {
-    if (isRecording) return;
+    if (isRecording) {
+      handleStopRecording();
+      return;
+    }
     
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -167,7 +170,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         };
 
         recorder.onstop = async () => {
-            setIsRecording(false);
             if (audioChunksRef.current.length === 0) {
                 console.warn("No audio recorded.");
                 return;
@@ -177,13 +179,19 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             audioChunksRef.current = [];
 
+            if (audioBlob.size === 0) {
+              console.warn("Recorded audio is empty.");
+              setIsTranscribing(false);
+              return;
+            }
+
             const reader = new FileReader();
             reader.readAsDataURL(audioBlob);
             reader.onloadend = async () => {
                 const base64Audio = reader.result as string;
                 try {
                     const { text } = await transcribeAudio({ audioDataUri: base64Audio });
-                    if (text.trim()) {
+                    if (text && text.trim()) {
                         await processAndSendMessage(text);
                     }
                 } catch (error) {
@@ -203,15 +211,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         toast({ variant: 'destructive', title: 'Microphone access denied or not available.' });
         setIsRecording(false);
     }
-  }, [isRecording, processAndSendMessage, toast]);
+  }, [isRecording, handleStopRecording, processAndSendMessage, toast]);
 
-  const handleMicClick = useCallback(() => {
-    if (isRecording) {
-      handleStopRecording();
-    } else {
-      handleStartRecording();
-    }
-  }, [isRecording, handleStartRecording, handleStopRecording]);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -386,7 +387,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     variant="ghost" 
                     size="icon" 
                     className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "text-muted-foreground")}
-                    onClick={handleMicClick}
+                    onClick={handleStartRecording}
                     disabled={isLoading || isTranscribing}
                   >
                     <Mic className="h-4 w-4" />

@@ -133,7 +133,10 @@ export default function UniversalChat() {
   }, []);
 
   const handleStartRecording = useCallback(async () => {
-    if (isRecording) return;
+    if (isRecording) {
+      handleStopRecording();
+      return;
+    }
     
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -150,7 +153,6 @@ export default function UniversalChat() {
         };
 
         recorder.onstop = async () => {
-            setIsRecording(false);
             if (audioChunksRef.current.length === 0) {
                 console.warn("No audio recorded.");
                 return;
@@ -159,6 +161,12 @@ export default function UniversalChat() {
             setIsTranscribing(true);
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             audioChunksRef.current = [];
+            
+            if (audioBlob.size === 0) {
+              console.warn("Recorded audio is empty.");
+              setIsTranscribing(false);
+              return;
+            }
 
             const reader = new FileReader();
             reader.readAsDataURL(audioBlob);
@@ -166,7 +174,7 @@ export default function UniversalChat() {
                 const base64Audio = reader.result as string;
                 try {
                     const { text } = await transcribeAudio({ audioDataUri: base64Audio });
-                    if (text.trim()) {
+                    if (text && text.trim()) {
                         await processAndSendMessage(text, photoDataUri);
                     }
                 } catch (error) {
@@ -186,16 +194,8 @@ export default function UniversalChat() {
         toast({ variant: 'destructive', title: 'Microphone access denied or not available.' });
         setIsRecording(false);
     }
-  }, [isRecording, processAndSendMessage, photoDataUri, toast]);
+  }, [isRecording, handleStopRecording, processAndSendMessage, photoDataUri, toast]);
   
-  const handleMicClick = useCallback(() => {
-    if (isRecording) {
-      handleStopRecording();
-    } else {
-      handleStartRecording();
-    }
-  }, [isRecording, handleStartRecording, handleStopRecording]);
-
   useEffect(() => {
     if (scrollAreaRef.current) {
         const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
@@ -389,7 +389,7 @@ export default function UniversalChat() {
                     variant="ghost" 
                     size="icon" 
                     className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
-                    onClick={handleMicClick}
+                    onClick={handleStartRecording}
                     disabled={isLoading || isTranscribing}
                   >
                     <Mic className="h-4 w-4" />

@@ -14,7 +14,7 @@ import { z } from 'genkit';
 
 const TranscribeAudioInputSchema = z.object({
   audioDataUri: z.string().describe(
-    "A an audio recording, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:audio/wav;base64,<encoded_data>'."
+    "An audio recording, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:audio/wav;base64,<encoded_data>'."
   ),
 });
 export type TranscribeAudioInput = z.infer<typeof TranscribeAudioInputSchema>;
@@ -26,6 +26,7 @@ export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
 
 
 export async function transcribeAudio(input: TranscribeAudioInput): Promise<TranscribeAudioOutput> {
+  // Basic check for empty data URI
   const base64Data = input.audioDataUri.split(',')[1];
   if (!base64Data || base64Data.trim() === '') {
     console.warn('Empty audio data received. Skipping transcription.');
@@ -47,12 +48,12 @@ const transcribeAudioFlow = ai.defineFlow(
         {
           media: { url: input.audioDataUri },
         },
-        { text: 'Transcribe the provided audio.' },
+        { text: "You are an expert audio transcription service. Transcribe the user's speech from the provided audio file accurately. If the audio is empty or contains no discernible speech, return an empty string." },
       ],
       config: {
-        temperature: 0.9,
+        temperature: 0.0, // Use 0.0 for transcription for higher accuracy
       },
     });
-    return { text };
+    return { text: text?.trim() ?? '' };
   }
 );
