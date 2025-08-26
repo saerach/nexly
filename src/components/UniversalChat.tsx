@@ -70,8 +70,6 @@ export default function UniversalChat() {
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const silenceCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
@@ -81,20 +79,18 @@ export default function UniversalChat() {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
-    if (silenceCheckIntervalRef.current) {
-        clearInterval(silenceCheckIntervalRef.current);
-        silenceCheckIntervalRef.current = null;
-    }
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
-    }
     setIsRecording(false);
   }, []);
 
   const handleMicClick = useCallback(() => {
-    setIsConversationMode(prev => !prev);
-  }, []);
+    if (isRecording) {
+      stopRecording();
+    } else if (isConversationMode) {
+      startRecording();
+    } else {
+      setIsConversationMode(prev => !prev);
+    }
+  }, [isRecording, isConversationMode, stopRecording]);
 
   const startRecording = useCallback(async () => {
     if (isRecording) return;
@@ -120,7 +116,9 @@ export default function UniversalChat() {
 
             if (audioChunks.length === 0) {
                 setIsTranscribing(false);
-                if (isConversationMode) startRecording();
+                if (isConversationMode) {
+                    // Do nothing, wait for user to start recording again
+                }
                 return;
             }
             
@@ -135,43 +133,19 @@ export default function UniversalChat() {
                     if (text.trim()) {
                         await processAndSendMessage(text, null);
                     } else if (isConversationMode) {
-                        startRecording();
+                        // Do nothing, wait for user to start recording again
                     }
                 } catch (error) {
                     console.error('Error transcribing audio:', error);
                     toast({ variant: 'destructive', title: 'Transcription Error' });
-                    if (isConversationMode) startRecording();
+                    if (isConversationMode) {
+                        // Do nothing, wait for user to start recording again
+                    }
                 }
             };
         };
 
         recorder.start();
-
-        // Silence detection to auto-stop
-        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const source = audioContextRef.current.createMediaStreamSource(stream);
-        const analyser = audioContextRef.current.createAnalyser();
-        analyser.fftSize = 512;
-        source.connect(analyser);
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-        let silenceFrameCount = 0;
-        const requiredSilenceFrames = 50;
-
-        silenceCheckIntervalRef.current = setInterval(() => {
-            analyser.getByteTimeDomainData(dataArray);
-            const isSilent = dataArray.every(v => v > 120 && v < 136);
-
-            if (isSilent) {
-                silenceFrameCount++;
-            } else {
-                silenceFrameCount = 0;
-            }
-
-            if (silenceFrameCount > requiredSilenceFrames) {
-                stopRecording();
-            }
-        }, 100);
 
     } catch (error) {
         console.error('Error accessing microphone:', error);
@@ -179,11 +153,13 @@ export default function UniversalChat() {
         setIsRecording(false);
         if (isConversationMode) setIsConversationMode(false);
     }
-  }, [isRecording, isConversationMode, stopRecording]);
+  }, [isRecording, isConversationMode]);
 
   const processAndSendMessage = useCallback(async (text: string, photo?: string | null) => {
     if (!text.trim() && !photo) {
-      if(isConversationMode) startRecording();
+      if(isConversationMode) {
+        // Do nothing, wait for user
+      }
       return;
     }
     
@@ -237,12 +213,12 @@ export default function UniversalChat() {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, toast, isConversationMode, startRecording]);
+  }, [messages, toast, isConversationMode]);
   
   const handlePlayAudio = useCallback(async (text: string) => {
     if (!text.trim()) {
        if (isConversationMode) {
-        startRecording();
+        // Do nothing, wait for user
        }
        return;
     };
@@ -258,10 +234,10 @@ export default function UniversalChat() {
         toast({ variant: "destructive", title: "Could not play audio" });
         setIsPlayingAudio(false);
         if (isConversationMode) {
-          startRecording();
+          // Do nothing, wait for user
         }
     }
-  }, [isConversationMode, toast, startRecording]);
+  }, [isConversationMode, toast]);
 
   useEffect(() => {
     if (isConversationMode) {
@@ -286,7 +262,7 @@ export default function UniversalChat() {
         clearTimeout(inactivityTimerRef.current);
       }
     }
-  }, [isConversationMode]);
+  }, [isConversationMode, startRecording, stopRecording, toast]);
 
   useEffect(() => {
     const audioPlayer = new Audio();
@@ -295,7 +271,7 @@ export default function UniversalChat() {
     const handleAudioEnd = () => {
       setIsPlayingAudio(false);
       if (isConversationMode) {
-        startRecording();
+        // Do nothing, wait for user
       }
     };
     
@@ -305,7 +281,7 @@ export default function UniversalChat() {
         audioPlayer.removeEventListener('ended', handleAudioEnd);
         stopRecording();
     };
-  }, [isConversationMode, startRecording, stopRecording]);
+  }, [isConversationMode, stopRecording]);
   
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -372,10 +348,10 @@ export default function UniversalChat() {
   
   const getPlaceholder = () => {
     if (isConversationMode) {
-      if (isRecording) return "Listening...";
+      if (isRecording) return "Listening... Tap mic to stop.";
       if (isTranscribing) return "Transcribing...";
       if (isPlayingAudio) return "Speaking...";
-      return "Click mic to start conversation...";
+      return "Conversation mode on. Tap mic to start.";
     }
     return "Search for religious topics...";
   };
@@ -503,7 +479,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isConversationMode ? "text-red-500 animate-pulse" : "")}
+                    className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording || isConversationMode ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
                     disabled={isLoading || (!isConversationMode && isPlayingAudio)}
                   >
@@ -543,5 +519,3 @@ export default function UniversalChat() {
     </motion.div>
   );
 }
-
-    

@@ -92,8 +92,6 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const silenceCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
@@ -103,20 +101,18 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
-     if (silenceCheckIntervalRef.current) {
-      clearInterval(silenceCheckIntervalRef.current);
-      silenceCheckIntervalRef.current = null;
-    }
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-      audioContextRef.current.close();
-      audioContextRef.current = null;
-    }
     setIsRecording(false);
   }, []);
 
   const handleMicClick = useCallback(() => {
-    setIsConversationMode(prev => !prev);
-  }, []);
+    if (isRecording) {
+      stopRecording();
+    } else if (isConversationMode) {
+      startRecording();
+    } else {
+      setIsConversationMode(prev => !prev);
+    }
+  }, [isRecording, isConversationMode, stopRecording]);
   
   const startRecording = useCallback(async () => {
     if (isRecording) return;
@@ -142,7 +138,9 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
 
         if (audioChunks.length === 0) {
             setIsTranscribing(false);
-            if (isConversationMode) startRecording();
+            if (isConversationMode) {
+               // Do nothing, wait for user to start recording again
+            }
             return;
         }
 
@@ -157,43 +155,19 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             if (text.trim()) {
               await processAndSendMessage(text);
             } else if (isConversationMode) {
-              startRecording();
+              // Do nothing, wait for user to start recording again
             }
           } catch (error) {
             console.error('Error transcribing audio:', error);
             toast({ variant: 'destructive', title: 'Transcription Error' });
-            if (isConversationMode) startRecording();
+            if (isConversationMode) {
+               // Do nothing, wait for user to start recording again
+            }
           }
         };
       };
       
       recorder.start();
-
-      // Silence detection
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      const analyser = audioContextRef.current.createAnalyser();
-      analyser.fftSize = 512;
-      source.connect(analyser);
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-      let silenceFrameCount = 0;
-      const requiredSilenceFrames = 50; 
-
-      silenceCheckIntervalRef.current = setInterval(() => {
-        analyser.getByteTimeDomainData(dataArray);
-        const isSilent = dataArray.every(v => v > 120 && v < 136);
-
-        if (isSilent) {
-          silenceFrameCount++;
-        } else {
-          silenceFrameCount = 0;
-        }
-
-        if (silenceFrameCount > requiredSilenceFrames) {
-          stopRecording();
-        }
-      }, 100);
 
     } catch (error) {
       console.error('Error accessing microphone:', error);
@@ -201,7 +175,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
       setIsRecording(false);
       if (isConversationMode) setIsConversationMode(false);
     }
-  }, [isRecording, isConversationMode, stopRecording]);
+  }, [isRecording, isConversationMode]);
 
   const processAndSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || !avatar) return;
@@ -256,7 +230,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   const handlePlayAudio = useCallback(async (text: string) => {
     if (!text.trim()) {
        if (isConversationMode) {
-        startRecording();
+        // Do nothing, wait for user
        }
        return;
     };
@@ -272,10 +246,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         toast({ variant: "destructive", title: "Could not play audio" });
         setIsPlayingAudio(false);
         if (isConversationMode) {
-          startRecording();
+          // Do nothing, wait for user
         }
     }
-  }, [isConversationMode, toast, startRecording]);
+  }, [isConversationMode, toast]);
 
   useEffect(() => {
     if (isConversationMode) {
@@ -300,7 +274,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         clearTimeout(inactivityTimerRef.current);
       }
     }
-  }, [isConversationMode]);
+  }, [isConversationMode, startRecording, stopRecording, toast]);
   
   useEffect(() => {
     setLocation(locations[Math.floor(Math.random() * locations.length)]);
@@ -322,7 +296,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     const handleAudioEnd = () => {
       setIsPlayingAudio(false);
       if (isConversationMode) {
-        startRecording();
+        // Do nothing, wait for user
       }
     };
     
@@ -332,7 +306,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         audioPlayer.removeEventListener('ended', handleAudioEnd);
         stopRecording();
     };
-  }, [isConversationMode, startRecording, stopRecording]);
+  }, [isConversationMode, stopRecording]);
 
   useEffect(() => {
     if (avatar && messages.length === 0 && !localStorage.getItem(localStorageKey)) {
@@ -388,10 +362,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
   
   const getPlaceholder = () => {
     if (isConversationMode) {
-      if (isRecording) return "Listening...";
+      if (isRecording) return "Listening... Tap mic to stop.";
       if (isTranscribing) return "Transcribing...";
       if (isPlayingAudio) return "Speaking...";
-      return "Click mic to start conversation...";
+      return "Conversation mode on. Tap mic to start.";
     }
     return "Talk to me...";
   };
@@ -481,7 +455,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8", isConversationMode ? "text-red-500 animate-pulse" : "text-muted-foreground")}
+                    className={cn("h-8 w-8", isRecording || isConversationMode ? "text-red-500 animate-pulse" : "text-muted-foreground")}
                     onClick={handleMicClick}
                     disabled={isLoading || (!isConversationMode && isPlayingAudio)}
                   >
@@ -568,5 +542,3 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     </AnimatePresence>
   );
 }
-
-    
