@@ -60,106 +60,18 @@ export default function UniversalChat() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
-  const [isConversationMode, setIsConversationMode] = useState(false);
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Refs for recorder state
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
-  const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop();
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    setIsRecording(false);
-  }, []);
-
-  const handleMicClick = useCallback(() => {
-    if (isRecording) {
-      stopRecording();
-    } else if (isConversationMode) {
-      startRecording();
-    } else {
-      setIsConversationMode(prev => !prev);
-    }
-  }, [isRecording, isConversationMode, stopRecording]);
-
-  const startRecording = useCallback(async () => {
-    if (isRecording) return;
-    setIsRecording(true);
-
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = stream;
-        const audioChunks: Blob[] = [];
-
-        const recorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = recorder;
-
-        recorder.ondataavailable = (event) => {
-            if (event.data.size > 0) {
-                audioChunks.push(event.data);
-            }
-        };
-
-        recorder.onstop = async () => {
-            setIsRecording(false);
-            setIsTranscribing(true);
-
-            if (audioChunks.length === 0) {
-                setIsTranscribing(false);
-                if (isConversationMode) {
-                    // Do nothing, wait for user to start recording again
-                }
-                return;
-            }
-            
-            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            const reader = new FileReader();
-            reader.readAsDataURL(audioBlob);
-            reader.onloadend = async () => {
-                const base64Audio = reader.result as string;
-                setIsTranscribing(false);
-                try {
-                    const { text } = await transcribeAudio({ audioDataUri: base64Audio });
-                    if (text.trim()) {
-                        await processAndSendMessage(text, null);
-                    } else if (isConversationMode) {
-                        // Do nothing, wait for user to start recording again
-                    }
-                } catch (error) {
-                    console.error('Error transcribing audio:', error);
-                    toast({ variant: 'destructive', title: 'Transcription Error' });
-                    if (isConversationMode) {
-                        // Do nothing, wait for user to start recording again
-                    }
-                }
-            };
-        };
-
-        recorder.start();
-
-    } catch (error) {
-        console.error('Error accessing microphone:', error);
-        toast({ variant: 'destructive', title: 'Microphone access denied or not available.' });
-        setIsRecording(false);
-        if (isConversationMode) setIsConversationMode(false);
-    }
-  }, [isRecording, isConversationMode]);
 
   const processAndSendMessage = useCallback(async (text: string, photo?: string | null) => {
     if (!text.trim() && !photo) {
-      if(isConversationMode) {
-        // Do nothing, wait for user
-      }
       return;
     }
     
@@ -196,9 +108,6 @@ export default function UniversalChat() {
       };
       setMessages(prevMessages => [...prevMessages, assistantMessage]);
 
-      if (isConversationMode) {
-        await handlePlayAudio(response.response);
-      }
     } catch (error) {
       console.error('Error generating universal response:', error);
       toast({
@@ -207,82 +116,86 @@ export default function UniversalChat() {
         description: "There was a problem communicating with the AI. Please try again.",
       });
        setMessages(prev => prev.filter(m => m.id !== userMessage.id));
-       if (isConversationMode) {
-        setIsConversationMode(false);
-      }
     } finally {
       setIsLoading(false);
     }
-  }, [messages, toast, isConversationMode]);
-  
-  const handlePlayAudio = useCallback(async (text: string) => {
-    if (!text.trim()) {
-       if (isConversationMode) {
-        // Do nothing, wait for user
-       }
-       return;
-    };
-    setIsPlayingAudio(true);
-    try {
-        const { audioDataUri } = await textToSpeech({ text });
-        if (audioPlayerRef.current) {
-            audioPlayerRef.current.src = audioDataUri;
-            audioPlayerRef.current.play();
-        }
-    } catch (error) {
-        console.error('Error with TTS:', error);
-        toast({ variant: "destructive", title: "Could not play audio" });
-        setIsPlayingAudio(false);
-        if (isConversationMode) {
-          // Do nothing, wait for user
-        }
-    }
-  }, [isConversationMode, toast]);
+  }, [messages, toast]);
 
-  useEffect(() => {
-    if (isConversationMode) {
-      startRecording();
-      inactivityTimerRef.current = setTimeout(() => {
-        setIsConversationMode(false);
-        toast({ title: "Conversation mode timed out due to inactivity." });
-      }, 120000); 
-    } else {
-      stopRecording();
-      if (audioPlayerRef.current) {
-        audioPlayerRef.current.pause();
-        audioPlayerRef.current.src = "";
+  const handleStopRecording = useCallback(() => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+          mediaRecorderRef.current.stop();
       }
-      setIsPlayingAudio(false);
-      if (inactivityTimerRef.current) {
-        clearTimeout(inactivityTimerRef.current);
+      if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
+          streamRef.current = null;
       }
-    }
-    return () => {
-      if (inactivityTimerRef.current) {
-        clearTimeout(inactivityTimerRef.current);
-      }
-    }
-  }, [isConversationMode, startRecording, stopRecording, toast]);
+      setIsRecording(false);
+  }, []);
 
-  useEffect(() => {
-    const audioPlayer = new Audio();
-    audioPlayerRef.current = audioPlayer;
-
-    const handleAudioEnd = () => {
-      setIsPlayingAudio(false);
-      if (isConversationMode) {
-        // Do nothing, wait for user
-      }
-    };
+  const handleStartRecording = useCallback(async () => {
+    if (isRecording) return;
     
-    audioPlayer.addEventListener('ended', handleAudioEnd);
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        streamRef.current = stream;
+        audioChunksRef.current = [];
+        
+        const recorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = recorder;
 
-    return () => {
-        audioPlayer.removeEventListener('ended', handleAudioEnd);
-        stopRecording();
-    };
-  }, [isConversationMode, stopRecording]);
+        recorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                audioChunksRef.current.push(event.data);
+            }
+        };
+
+        recorder.onstop = async () => {
+            setIsRecording(false);
+            if (audioChunksRef.current.length === 0) {
+                console.warn("No audio recorded.");
+                return;
+            }
+            
+            setIsTranscribing(true);
+            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+            audioChunksRef.current = [];
+
+            const reader = new FileReader();
+            reader.readAsDataURL(audioBlob);
+            reader.onloadend = async () => {
+                const base64Audio = reader.result as string;
+                try {
+                    const { text } = await transcribeAudio({ audioDataUri: base64Audio });
+                    if (text.trim()) {
+                        await processAndSendMessage(text, photoDataUri);
+                    }
+                } catch (error) {
+                    console.error('Error transcribing audio:', error);
+                    toast({ variant: 'destructive', title: 'Transcription Error', description: "Could not transcribe audio." });
+                } finally {
+                    setIsTranscribing(false);
+                }
+            };
+        };
+
+        recorder.start();
+        setIsRecording(true);
+
+    } catch (error) {
+        console.error('Error accessing microphone:', error);
+        toast({ variant: 'destructive', title: 'Microphone access denied or not available.' });
+        setIsRecording(false);
+    }
+  }, [isRecording, processAndSendMessage, photoDataUri, toast]);
   
+  const handleMicClick = useCallback(() => {
+    if (isRecording) {
+      handleStopRecording();
+    } else {
+      handleStartRecording();
+    }
+  }, [isRecording, handleStartRecording, handleStopRecording]);
+
   useEffect(() => {
     if (scrollAreaRef.current) {
         const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
@@ -347,12 +260,8 @@ export default function UniversalChat() {
   };
   
   const getPlaceholder = () => {
-    if (isConversationMode) {
-      if (isRecording) return "Listening... Tap mic to stop.";
-      if (isTranscribing) return "Transcribing...";
-      if (isPlayingAudio) return "Speaking...";
-      return "Conversation mode on. Tap mic to start.";
-    }
+    if (isRecording) return "Listening... Tap mic to stop.";
+    if (isTranscribing) return "Transcribing...";
     return "Search for religious topics...";
   };
 
@@ -469,7 +378,7 @@ export default function UniversalChat() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={getPlaceholder()}
-                disabled={isLoading || isConversationMode}
+                disabled={isLoading || isRecording || isTranscribing}
                 autoComplete="off"
                 className="pr-24 w-full bg-card/50 focus:bg-card"
               />
@@ -479,9 +388,9 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording || isConversationMode ? "text-red-500 animate-pulse" : "")}
+                    className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleMicClick}
-                    disabled={isLoading || (!isConversationMode && isPlayingAudio)}
+                    disabled={isLoading || isTranscribing}
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
@@ -491,7 +400,7 @@ export default function UniversalChat() {
                     size="icon" 
                     className="h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]"
                     onClick={handleImageClick}
-                    disabled={isLoading || isConversationMode}
+                    disabled={isLoading || isRecording || isTranscribing}
                   >
                     <ImageIcon className="h-4 w-4" />
                   </Button>
@@ -504,7 +413,7 @@ export default function UniversalChat() {
                   />
                   <Button 
                     type="submit" 
-                    disabled={isLoading || isConversationMode || (!input.trim() && !photoDataUri)} 
+                    disabled={isLoading || isRecording || isTranscribing || (!input.trim() && !photoDataUri)} 
                     size="icon" 
                     variant="ghost" 
                     className="h-8 w-8 bg-[#45b6fe] hover:bg-[#45b6fe]/90 text-white"
