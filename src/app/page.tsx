@@ -65,11 +65,16 @@ export default function Home() {
 
     // Fallback: If no code blocks are found, assume the whole response is code if it looks like it.
     if (!extractedCode) {
+      const lowerCaseCode = code.toLowerCase();
       // A simple heuristic: if the response includes common code characters and doesn't sound like a regular chat message.
-      if (code.includes('<') || code.includes('{') || code.includes('(') || code.includes('=>')) {
-         if (!code.toLowerCase().includes('sure, here is the code') && !code.toLowerCase().includes('let me know if you')) {
-            extractedCode = code;
-         }
+      if (
+        (code.includes('<') || code.includes('{') || code.includes('(') || code.includes('=>')) &&
+        !lowerCaseCode.includes('sure, here is the code') && 
+        !lowerCaseCode.includes('let me know if you') &&
+        !lowerCaseCode.includes('i can help with that') &&
+        !lowerCaseCode.includes('what seems to be the problem')
+      ) {
+         extractedCode = code;
       }
     }
     
