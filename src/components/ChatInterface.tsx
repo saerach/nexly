@@ -72,9 +72,9 @@ const renderFormattedText = (text: string): ReactNode[] => {
             }
             
             elements.push(
-            <p className="my-1" key={`${lastIndex}-${pIndex}`}>
+            <div className="my-1" key={`${lastIndex}-${pIndex}`}>
                 {paragraphElements}
-            </p>
+            </div>
             );
         });
     }

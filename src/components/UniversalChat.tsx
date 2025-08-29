@@ -267,7 +267,7 @@ export default function UniversalChat() {
   const getPlaceholder = () => {
     if (isRecording) return "Listening... Tap mic to stop.";
     if (isTranscribing) return "Transcribing...";
-    return "Search for religious topics...";
+    return "Describe the app you want to build...";
   };
 
   return (
@@ -283,7 +283,7 @@ export default function UniversalChat() {
             <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
               <div className="w-16 h-16 mb-4" />
               <p className="mt-2">
-                Ask me anything about religious or historical topics.
+                Describe the mobile app you want to build. You can also upload a wireframe.
               </p>
             </div>
           )}
@@ -393,7 +393,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className={cn("h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]", isRecording ? "text-red-500 animate-pulse" : "")}
+                    className={cn("h-8 w-8 text-muted-foreground hover:bg-primary/20 hover:text-primary", isRecording ? "text-red-500 animate-pulse" : "")}
                     onClick={handleStartRecording}
                     disabled={isLoading || isTranscribing}
                   >
@@ -403,7 +403,7 @@ export default function UniversalChat() {
                     type="button"
                     variant="ghost" 
                     size="icon" 
-                    className="h-8 w-8 text-muted-foreground hover:bg-[#45b6fe]/20 hover:text-[#45b6fe]"
+                    className="h-8 w-8 text-muted-foreground hover:bg-primary/20 hover:text-primary"
                     onClick={handleImageClick}
                     disabled={isLoading || isRecording || isTranscribing}
                   >
@@ -421,10 +421,10 @@ export default function UniversalChat() {
                     disabled={isLoading || isRecording || isTranscribing || (!input.trim() && !photoDataUri)} 
                     size="icon" 
                     variant="ghost" 
-                    className="h-8 w-8 bg-[#45b6fe] hover:bg-[#45b6fe]/90 text-white"
+                    className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground"
                   >
                     {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                    <span className="sr-only">Search</span>
+                    <span className="sr-only">Send</span>
                   </Button>
               </div>
             </div>

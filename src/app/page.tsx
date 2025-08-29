@@ -12,7 +12,7 @@ import MobilePreview from '@/components/MobilePreview';
 import { Card, CardContent } from '@/components/ui/card';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Bot, Code, Smartphone } from 'lucide-react';
+import { Code, Smartphone } from 'lucide-react';
 
 export default function Home() {
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
