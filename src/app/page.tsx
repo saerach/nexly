@@ -223,12 +223,10 @@ export default function Home() {
         <motion.div layout>
           <header className="text-center mb-4 cursor-pointer" onClick={handleGoHome}>
             <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
-              Mobile App Studio
+              MATE app studio
             </h1>
             <p className="text-muted-foreground mt-0.3 text-lg font-body">
-              {appState === 'consulting'
-                ? 'Your AI Product Manager'
-                : 'Your AI-powered mobile development team.'}
+              {appState !== 'consulting' && 'Your AI-powered mobile development team.'}
             </p>
           </header>
         </motion.div>
@@ -242,7 +240,7 @@ export default function Home() {
         </AnimatePresence>
       </div>
        <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1 font-code z-10">
-        AL-AHMADI TECHNOLOGY COPYRIGHT 2025
+        made by mlyonet.com copyright 2025
       </footer>
     </motion.main>
   );
