@@ -155,6 +155,7 @@ export default function UniversalChat() {
         recorder.onstop = async () => {
             if (audioChunksRef.current.length === 0) {
                 console.warn("No audio recorded.");
+                setIsTranscribing(false);
                 return;
             }
             
@@ -162,7 +163,7 @@ export default function UniversalChat() {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             audioChunksRef.current = [];
             
-            if (audioBlob.size === 0) {
+            if (audioBlob.size < 100) {
               console.warn("Recorded audio is empty.");
               setIsTranscribing(false);
               return;
@@ -172,6 +173,10 @@ export default function UniversalChat() {
             reader.readAsDataURL(audioBlob);
             reader.onloadend = async () => {
                 const base64Audio = reader.result as string;
+                if (!base64Audio) {
+                    setIsTranscribing(false);
+                    return;
+                }
                 try {
                     const { text } = await transcribeAudio({ audioDataUri: base64Audio });
                     if (text && text.trim()) {

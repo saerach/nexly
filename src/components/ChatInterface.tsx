@@ -105,7 +105,7 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [location, setLocation] = useState('');
+  const [location, setLocation] = useState<string | null>(null);
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
@@ -276,8 +276,9 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
   };
 
   useEffect(() => {
+    // This now only runs on the client, after hydration
     setLocation(locations[Math.floor(Math.random() * locations.length)]);
-  }, [avatar]);
+  }, []); // Empty dependency array ensures this runs once on mount
 
   useEffect(() => {
     if (scrollAreaRef.current) {
