@@ -61,7 +61,17 @@ export default function Home() {
   const handleCodeGenerated = (code: string) => {
     const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css|dart)\n([\s\S]*?)```/g;
     const matches = [...code.matchAll(codeBlockRegex)];
-    const extractedCode = matches.map(match => match[2]).join('\n\n');
+    let extractedCode = matches.map(match => match[2]).join('\n\n').trim();
+
+    // Fallback: If no code blocks are found, assume the whole response is code if it looks like it.
+    if (!extractedCode) {
+      // A simple heuristic: if the response includes common code characters and doesn't sound like a regular chat message.
+      if (code.includes('<') || code.includes('{') || code.includes('(') || code.includes('=>')) {
+         if (!code.toLowerCase().includes('sure, here is the code') && !code.toLowerCase().includes('let me know if you')) {
+            extractedCode = code;
+         }
+      }
+    }
     
     if(extractedCode) {
       setGeneratedCode(extractedCode);
