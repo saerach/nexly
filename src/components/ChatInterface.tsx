@@ -431,17 +431,23 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
                   })}
                 >
                   <div
-                    className={cn('flex items-start gap-3', {
+                    className={cn('flex items-start gap-3 w-full', {
                       'justify-end': message.sender === 'user',
                     })}
                   >
+                     {message.sender === 'avatar' && (
+                        <UIAvatar className="h-8 w-8 flex-shrink-0">
+                            <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
+                            <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                        </UIAvatar>
+                     )}
                     <div
                       dir="auto"
                       className={cn(
-                        'transition-all duration-300 p-3 shadow-sm',
+                        'transition-all duration-300 p-3 shadow-sm max-w-[85%]',
                         message.sender === 'user'
-                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg max-w-max'
-                          : 'text-card-foreground w-full'
+                          ? 'bg-secondary text-secondary-foreground rounded-tr-sm rounded-b-lg rounded-tl-lg'
+                          : 'bg-card text-card-foreground rounded-tl-sm rounded-b-lg rounded-tr-lg'
                       )}
                     >
                       <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
@@ -453,7 +459,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
                     )}
                   </div>
                    {message.sender === 'avatar' && (
-                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity ml-11">
                       <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handleCopy(message.text)}>
                         <Copy className="h-4 w-4 text-muted-foreground" />
                         <span className="sr-only">Copy message</span>
@@ -471,6 +477,10 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-start gap-3">
+                   <UIAvatar className="h-8 w-8 flex-shrink-0">
+                        <AvatarImage src={avatar.image} alt={avatar.name} data-ai-hint={avatar.dataAiHint} />
+                        <AvatarFallback>{avatar.name.charAt(0)}</AvatarFallback>
+                    </UIAvatar>
                   <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                       <Loader2 className="h-5 w-5 animate-spin text-primary"/>
                   </div>

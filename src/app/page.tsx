@@ -226,7 +226,7 @@ export default function Home() {
                         avatar={selectedAvatar!}
                         onCodeGenerated={handleCodeGenerated}
                         projectSummary={projectSummary}
-                        errorToFix={isFixing ? errorToFix : null}
+                        errorToFix={errorToFix}
                         isFixing={isFixing}
                       />
                     </CardContent>
@@ -292,7 +292,7 @@ export default function Home() {
               MATE app studio
             </h1>
             <p className="text-muted-foreground mt-0.3 text-lg font-body">
-              {appState !== 'consulting' && 'Your AI-powered mobile development team.'}
+              {appState !== 'consulting' ? 'Your AI-powered mobile development team.' : 'Your AI product manager for building mobile apps.'}
             </p>
           </header>
         </motion.div>
