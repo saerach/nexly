@@ -11,7 +11,7 @@ import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Bot, User, Loader2, Copy, Printer, Mic, FileText } from 'lucide-react';
+import { Send, Bot, User, Loader2, Copy, Printer, Mic, FileText, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
@@ -27,21 +27,6 @@ interface ChatInterfaceProps {
   onCodeGenerated?: (code: string) => void;
   projectSummary?: string | null;
 }
-
-const locations = [
-  // Middle East & North Africa
-  "Cairo", "Baghdad", "Cordoba", "Alexandria", "Constantinople", "Fez", "Timbuktu", "Jerusalem", "Damascus", "Mecca", "Medina", "Isfahan", "Bukhara", "Samarkand", "Marrakesh", "Granada", "Algiers", "Tunis", "Petra", "Riyadh", "Doha", "Abu Dhabi", "Muscat", "Beirut", "Amman",
-  // Europe
-  "Athens", "Rome", "Florence", "Venice", "Paris", "London", "Istanbul", "Seville", "Toledo", "Moscow", "Stockholm", "Amsterdam", "Lisbon", "Dublin", "Vienna", "Prague", "Berlin", "Madrid", "Budapest", "Warsaw", "Copenhagen", "Oslo", "Helsinki", "Brussels",
-  // Asia
-  "Kyoto", "Xi'an", "Beijing", "Nanjing", "Delhi", "Agra", "Seoul", "Bangkok", "Jakarta", "Manila", "Hanoi", "Lahore", "Kolkata", "Hangzhou", "Tokyo", "Mumbai", "Singapore", "Kuala Lumpur", "Ho Chi Minh City", "Taipei",
-  // Americas
-  "Mexico City", "Cusco", "New York", "Rio de Janeiro", "Buenos Aires", "Lima", "Tenochtitlan", "Teotihuacan", "Boston", "Washington D.C.", "Toronto", "Vancouver", "Sao Paulo", "Bogota", "Santiago",
-  // Africa (Sub-Saharan)
-  "Great Zimbabwe", "Axum", "Kilwa Kisiwani", "Benin City", "Lalibela", "Mombasa", "Lagos", "Nairobi", "Johannesburg", "Cape Town", "Accra", "Dakar",
-  // Oceania
-  "Sydney", "Auckland", "Nan Madol", "Melbourne", "Wellington"
-];
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
   return messages
@@ -112,7 +97,6 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [location, setLocation] = useState<string | null>(null);
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
@@ -283,11 +267,6 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
   };
 
   useEffect(() => {
-    // This now only runs on the client, after hydration
-    setLocation(locations[Math.floor(Math.random() * locations.length)]);
-  }, []); // Empty dependency array ensures this runs once on mount
-
-  useEffect(() => {
     if (scrollAreaRef.current) {
         const viewport = scrollAreaRef.current.querySelector('div[data-radix-scroll-area-viewport]');
         if (viewport) {
@@ -341,7 +320,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
           }
       }, 1000);
     }
-  }, [projectSummary, avatar]);
+  }, [projectSummary, avatar, setMessages, onCodeGenerated, toast]);
 
 
   const handleSubmit = async (e: FormEvent) => {
@@ -383,9 +362,9 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
             <div className="flex-1">
               <h2 className="font-semibold text-base text-foreground">{avatar.name}</h2>
               <div className="flex items-center gap-1.5">
-                <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse"></div>
-                 <p className="text-xs text-muted-foreground">
-                  {location ? `Online at ${location}` : 'Connecting...'}
+                 <p className="text-xs font-medium text-primary flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" />
+                  {avatar.role}
                 </p>
               </div>
             </div>
@@ -510,3 +489,5 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
     </AnimatePresence>
   );
 }
+
+    
