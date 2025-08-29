@@ -12,25 +12,23 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
 
   useEffect(() => {
     // This effect runs once on the client after the initial render.
-    // We set isMounted to true, which triggers a re-render.
+    // We set isMounted to true, which will trigger a re-render.
     setIsMounted(true);
   }, []);
 
   useEffect(() => {
     // This effect runs only on the client, and only after isMounted is true.
     // This is the safe place to access searchParams.
-    if (isMounted) {
-      const decodedCode = searchParams.code ? decodeURIComponent(searchParams.code) : `
-        <div class="flex h-screen w-full items-center justify-center bg-gray-100">
-          <div class="text-center">
-            <h1 class="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
-            <p class="text-gray-600">Your generated app will appear here.</p>
-          </div>
+    const decodedCode = searchParams.code ? decodeURIComponent(searchParams.code) : `
+      <div class="flex h-screen w-full items-center justify-center bg-gray-100">
+        <div class="text-center">
+          <h1 class="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
+          <p class="text-gray-600">Your generated app will appear here.</p>
         </div>
-      `;
-      setHtml(decodedCode);
-    }
-  }, [isMounted, searchParams.code]);
+      </div>
+    `;
+    setHtml(decodedCode);
+  }, [searchParams.code]);
 
   // On the server and the initial client render, return a static placeholder.
   // This ensures the server and client HTML match, preventing hydration errors.
@@ -61,3 +59,4 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
     </ErrorBoundary>
   );
 }
+
