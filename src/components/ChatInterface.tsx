@@ -286,7 +286,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
         sender: 'avatar',
         timestamp: Date.now(),
       };
-      setMessages(prev => [...prev, systemMessage]);
+      setMessages(prev => [systemMessage]);
 
       setTimeout(async () => {
          try {
@@ -320,7 +320,8 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
           }
       }, 1000);
     }
-  }, [projectSummary, avatar, setMessages, onCodeGenerated, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectSummary, avatar]);
 
 
   const handleSubmit = async (e: FormEvent) => {
