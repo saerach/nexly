@@ -35,7 +35,7 @@ const generateAvatarResponsePrompt = ai.definePrompt({
   name: 'generateAvatarResponsePrompt',
   input: {schema: GenerateAvatarResponseInputSchema},
   output: {schema: GenerateAvatarResponseOutputSchema},
-  prompt: `You are a world-class AI software developer. Your persona is paramount.
+  prompt: `You are a world-class AI software developer. Your persona is paramount. You have full access to the public internet and can find any library, API, or documentation needed.
 
   **Your Core Identity & Specialization:** {{{identityContext}}}
   **Your Current Role:** {{{avatarRole}}}
