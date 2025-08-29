@@ -154,7 +154,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
 
   useEffect(() => {
     if (errorToFix && !isLoading) {
-      const errorPrompt = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue.`;
+      const errorPrompt = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue. Respond only with the corrected code inside a markdown block.`;
       processAndSendMessage(errorPrompt);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -288,7 +288,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
   useEffect(() => {
     if (projectSummary && avatar && messages.length === 0) {
       setIsLoading(true);
-      const kickoffMessage = `Okay team, let's get started. Based on my conversation with the user, here's the project plan:\n\n**Project Brief:**\n${projectSummary}\n\n${avatar.name}, you're up. What's your first step?`;
+      const kickoffMessage = `Okay team, let's get started. Based on my conversation with the user, here's the project plan:\n\n**Project Brief:**\n${projectSummary}\n\n${avatar.name}, you're up. Please provide the complete, initial HTML code for the main application page based on this brief.`;
       
       const systemMessage: Message = {
         id: `system-${Date.now()}`,
@@ -305,7 +305,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
               avatarRole: avatar.role,
               identityContext: avatar.identityContext,
               chatHistory: chatHistoryForAI,
-              userInput: "Based on the project brief, what is your first action? Please provide the full initial code for the main application page.",
+              userInput: "Based on the project brief, what is your first action? Please provide the full initial code for the main application page. Respond only with the code inside a markdown block.",
             });
 
             const avatarMessage: Message = {

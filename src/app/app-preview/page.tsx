@@ -19,7 +19,7 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
   useEffect(() => {
     // This code runs only on the client, preventing hydration mismatches.
     // By setting the HTML here, we ensure the server and client have the same
-    // initial render.
+    // initial render. The dynamic code is only applied client-side.
     if (searchParams.code) {
       const decodedCode = decodeURIComponent(searchParams.code);
       setHtmlToRender(decodedCode);
