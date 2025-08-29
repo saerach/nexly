@@ -329,7 +329,7 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
               <div className="flex items-center gap-1.5">
                 <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse"></div>
                  <p className="text-xs text-muted-foreground">
-                  {location ? `Online at ${location}` : 'Online'}
+                  {location ? `Online at ${location}` : 'Connecting...'}
                 </p>
               </div>
             </div>
@@ -439,3 +439,5 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
     </AnimatePresence>
   );
 }
+
+    
