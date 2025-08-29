@@ -144,8 +144,44 @@ body {
     animation: animated-border-spin 3s linear infinite;
     padding: var(--border-size);
   }
+  
+  .meteor {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 2px;
+    width: 2px;
+    border-radius: 9999px;
+    background-color: hsl(var(--primary));
+    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.1), 0 0 0 2px hsl(var(--primary) / 0.1), 0 0 10px hsl(var(--primary));
+    animation: meteor-animate 3s linear infinite;
+    opacity: 0;
+  }
+
+  .meteor::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 300px;
+    height: 1px;
+    background: linear-gradient(90deg, hsl(var(--primary)), transparent);
+  }
 }
 
+@keyframes meteor-animate {
+  0% {
+    opacity: 1;
+    transform: rotate(215deg) translateX(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(215deg) translateX(-800px);
+  }
+}
 
 @keyframes shine-effect {
   from {

@@ -243,12 +243,19 @@ export default function Home() {
       layout
       className={cn(
         "flex w-full flex-col items-center text-foreground transition-all duration-500 ease-in-out h-screen",
-        "bg-gradient-to-br from-purple-900/40 via-background to-background relative"
+        "bg-gradient-to-br from-purple-900/40 via-background to-background relative overflow-hidden"
       )}
     >
       <div className="absolute inset-0 z-0">
         <div className="absolute bottom-0 left-[-20%] right-0 top-[-10%] h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle_farthest-side,hsl(var(--primary)/0.15),rgba(255,255,255,0))]"></div>
         <div className="absolute bottom-0 right-[-20%] top-[-10%] h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle_farthest-side,hsl(var(--accent)/0.15),rgba(255,255,255,0))]"></div>
+        <div className="meteor-container">
+          <span className="meteor"></span>
+          <span className="meteor" style={{ top: '20%', left: '80%', animationDelay: '0.2s' }}></span>
+          <span className="meteor" style={{ top: '60%', left: '90%', animationDelay: '0.8s' }}></span>
+          <span className="meteor" style={{ top: '10%', left: '30%', animationDelay: '1.5s' }}></span>
+          <span className="meteor" style={{ top: '90%', left: '50%', animationDelay: '2.2s' }}></span>
+        </div>
       </div>
 
       <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">
