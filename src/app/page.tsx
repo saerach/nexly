@@ -25,6 +25,7 @@ export default function Home() {
 
   const handleGoHome = () => {
     setSelectedAvatar(null);
+    setAppState('consulting');
   };
 
   const handleCodeGenerated = (code: string) => {
@@ -52,14 +53,14 @@ export default function Home() {
 
   const ConsultingContent = () => (
     <motion.div
-      key="universal-chat"
-      initial={{ opacity: 0, y: 50, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -50, scale: 0.9 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="flex-grow flex flex-col min-h-0"
+      key="consulting-phase"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.5 }}
+      className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0"
     >
-      <section className="w-full flex-grow flex flex-col min-h-0">
+      <div className="lg:col-span-2 flex flex-col min-h-0">
         <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
           <CardContent className="p-0 h-full">
             <UniversalChat 
@@ -69,7 +70,18 @@ export default function Home() {
             />
           </CardContent>
         </Card>
-      </section>
+      </div>
+      <div className="lg:col-span-1 flex-col min-h-0 hidden lg:flex">
+         <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+              <Smartphone className="w-5 h-5" />
+              <h2 className="font-semibold text-base">Live Preview</h2>
+            </div>
+            <CardContent className="p-0 h-full">
+              <MobilePreview key={previewKey} />
+            </CardContent>
+          </Card>
+      </div>
     </motion.div>
   );
 
