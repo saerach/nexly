@@ -290,9 +290,9 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
           <div className="p-4 sm:p-6 space-y-6">
           {messages.length === 0 && !isLoading && (
             <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
-              <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={100} height={100} className="rounded-full mb-4" data-ai-hint="product manager" />
-              <h2 className="text-xl font-semibold text-foreground mb-1">Welcome! I'm Paula.</h2>
-              <p className="mt-2 max-w-md">
+              <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={100} height={100} className="rounded-full mb-4 border-2 border-primary/50" data-ai-hint="product manager" />
+              <h2 className="text-xl font-headline font-bold text-foreground mb-1">Welcome! I'm Paula.</h2>
+              <p className="mt-2 max-w-md font-body">
                 I'm your AI Product Manager. Describe the mobile app you want to build, or upload a wireframe, and I'll help you get started.
               </p>
             </div>
@@ -416,7 +416,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
                 placeholder={getPlaceholder()}
                 disabled={isLoading || isRecording || isTranscribing}
                 autoComplete="off"
-                className="pr-24 w-full bg-card/50 focus:bg-card"
+                className="pr-24 w-full bg-background/50 focus:bg-card border-primary/30 focus:border-primary focus:ring-primary/50"
               />
               <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
                  <Button 

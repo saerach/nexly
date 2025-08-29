@@ -79,7 +79,7 @@ export default function Home() {
       className="flex-grow grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0"
     >
       <div className="lg:col-span-2 flex flex-col min-h-0">
-        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
           <CardContent className="p-0 h-full">
             <UniversalChat 
               onStartBuilding={handleStartBuilding}
@@ -91,10 +91,10 @@ export default function Home() {
         </Card>
       </div>
       <div className="lg:col-span-1 flex-col min-h-0 hidden lg:flex">
-         <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+         <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
             <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
               <Smartphone className="w-5 h-5" />
-              <h2 className="font-semibold text-base">Live Preview</h2>
+              <h2 className="font-semibold text-base font-headline">Live Preview</h2>
             </div>
             <CardContent className="p-0 h-full">
               <MobilePreview key={previewKey} />
@@ -155,7 +155,7 @@ export default function Home() {
             >
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
                 <div className="lg:col-span-1 flex flex-col min-h-0">
-                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                     <CardContent className="p-0 h-full">
                       <ChatInterface 
                         key={selectedAvatar?.id} 
@@ -167,10 +167,10 @@ export default function Home() {
                   </Card>
                 </div>
                 <div className="lg:col-span-1 flex flex-col min-h-0">
-                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                     <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
                       <Code className="w-5 h-5" />
-                      <h2 className="font-semibold text-base">Code Editor</h2>
+                      <h2 className="font-semibold text-base font-headline">Code Editor</h2>
                     </div>
                     <CardContent className="p-0 h-full">
                       <CodeEditor code={generatedCode} />
@@ -178,10 +178,10 @@ export default function Home() {
                   </Card>
                 </div>
                 <div className="lg:col-span-1 flex flex-col min-h-0">
-                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                       <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
                       <Smartphone className="w-5 h-5" />
-                      <h2 className="font-semibold text-base">Live Preview</h2>
+                      <h2 className="font-semibold text-base font-headline">Live Preview</h2>
                     </div>
                     <CardContent className="p-0 h-full">
                       <MobilePreview key={previewKey} />
@@ -217,10 +217,10 @@ export default function Home() {
       <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0">
         <motion.div layout>
           <header className="text-center mb-4 cursor-pointer" onClick={handleGoHome}>
-            <h1 className="text-4xl md:text-5xl font-bold font-ubuntu tracking-tight text-shine">
+            <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tight text-shine">
               Mobile App Studio
             </h1>
-            <p className="text-muted-foreground mt-0.3 text-lg">
+            <p className="text-muted-foreground mt-0.3 text-lg font-body">
               {appState === 'consulting'
                 ? 'Your AI Product Manager'
                 : 'Your AI-powered mobile development team.'}
@@ -236,7 +236,7 @@ export default function Home() {
           )}
         </AnimatePresence>
       </div>
-       <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1">
+       <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1 font-code">
         AL-AHMADI TECHNOLOGY COPYRIGHT 2025
       </footer>
     </motion.main>
