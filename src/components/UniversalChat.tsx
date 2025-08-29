@@ -287,13 +287,13 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
         className="flex flex-col h-full bg-transparent"
     >
       <ScrollArea className="flex-1" ref={scrollAreaRef}>
-          <div className="p-4 sm:p-6 space-y-6">
+          <div className="p-4 sm:p-6 space-y-6 min-h-full flex flex-col">
           {messages.length === 0 && !isLoading && (
-            <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
+            <div className="flex-grow flex flex-col items-center justify-center text-center p-8 text-muted-foreground">
               <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={100} height={100} className="rounded-full mb-4 border-2 border-primary/50" data-ai-hint="product manager" />
               <h2 className="text-xl font-headline font-bold text-foreground mb-1">Welcome! I'm Paula.</h2>
               <p className="mt-2 max-w-md font-body">
-                I'm your AI Product Manager. Describe the mobile app you want to build, or upload a wireframe, and I'll help you get started.
+                Describe the mobile app you want to build, or upload a wireframe, and I'll help you get started.
               </p>
             </div>
           )}
@@ -464,3 +464,5 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
     </motion.div>
   );
 }
+
+    
