@@ -30,10 +30,10 @@ export default function Home() {
         <motion.div layout>
           <header className="text-center mb-4 cursor-pointer" onClick={handleGoHome}>
             <h1 className="text-4xl md:text-5xl font-bold font-ubuntu tracking-tight text-shine">
-              AL-AHMADI
+              Mobile App Studio
             </h1>
             <p className="text-muted-foreground mt-0.3 text-lg">
-              Research Center
+              Your AI-powered mobile development team.
             </p>
           </header>
 
@@ -87,6 +87,6 @@ export default function Home() {
        <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1">
         AL-AHMADI TECHNOLOGY COPYRIGHT 2025
       </footer>
-    </motion.main>
+    </main>
   );
 }
