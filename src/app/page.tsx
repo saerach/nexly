@@ -59,7 +59,7 @@ export default function Home() {
   };
 
   const handleCodeGenerated = (code: string) => {
-    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css|dart)\n([\s\S]*?)```/g;
+    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
     const matches = [...code.matchAll(codeBlockRegex)];
     let extractedCode = matches.map(match => match[2]).join('\n\n').trim();
 
@@ -322,3 +322,5 @@ export default function Home() {
     </motion.main>
   );
 }
+
+    
