@@ -439,5 +439,3 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
     </AnimatePresence>
   );
 }
-
-    

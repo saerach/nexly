@@ -15,5 +15,3 @@ export interface Message {
   timestamp: number;
   photoDataUri?: string;
 }
-
-    
