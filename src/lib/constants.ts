@@ -3,6 +3,14 @@ import type { Avatar } from '@/lib/types';
 
 export const AVATARS: Avatar[] = [
   {
+    id: 'pm-paula',
+    name: 'PM Paula',
+    image: 'https://i.imgur.com/bOdiL5g.png',
+    dataAiHint: 'product manager',
+    role: 'Product Manager',
+    identityContext: 'You are an expert Product Manager. You help users define the requirements for their mobile application, clarify features, and prepare a plan for the development team. You are friendly, insightful, and great at asking clarifying questions.',
+  },
+  {
     id: 'frontend-fiona',
     name: 'Frontend Fiona',
     image: 'https://i.imgur.com/2Y0P8s9.png',

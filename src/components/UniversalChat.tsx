@@ -9,7 +9,7 @@ import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Loader2, Copy, Printer, Mic, Image as ImageIcon } from 'lucide-react';
+import { Send, User, Loader2, Copy, Printer, Mic, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
@@ -53,7 +53,14 @@ const renderFormattedText = (text: string): ReactNode[] => {
   return elements;
 };
 
-export default function UniversalChat() {
+interface UniversalChatProps {
+  onStartBuilding: () => void;
+  onConsultation: () => void;
+  hasConsulted: boolean;
+}
+
+
+export default function UniversalChat({ onStartBuilding, onConsultation, hasConsulted }: UniversalChatProps) {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -74,6 +81,7 @@ export default function UniversalChat() {
     if (!text.trim() && !photo) {
       return;
     }
+    onConsultation();
     
     const currentInput = text;
     const currentPhoto = photo;
@@ -119,7 +127,7 @@ export default function UniversalChat() {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, toast]);
+  }, [messages, toast, onConsultation]);
 
   const handleStopRecording = useCallback(() => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
@@ -267,7 +275,7 @@ export default function UniversalChat() {
   const getPlaceholder = () => {
     if (isRecording) return "Listening... Tap mic to stop.";
     if (isTranscribing) return "Transcribing...";
-    return "Describe the app you want to build...";
+    return "Describe the mobile app you want to build...";
   };
 
   return (
@@ -281,9 +289,10 @@ export default function UniversalChat() {
           <div className="p-4 sm:p-6 space-y-6">
           {messages.length === 0 && !isLoading && (
             <div className="flex flex-col items-center justify-center h-full text-center p-8 text-muted-foreground">
-              <div className="w-16 h-16 mb-4" />
-              <p className="mt-2">
-                Describe the mobile app you want to build. You can also upload a wireframe.
+              <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={100} height={100} className="rounded-full mb-4" data-ai-hint="product manager" />
+              <h2 className="text-xl font-semibold text-foreground mb-1">Welcome! I'm Paula.</h2>
+              <p className="mt-2 max-w-md">
+                I'm your AI Product Manager. Describe the mobile app you want to build, or upload a wireframe, and I'll help you get started.
               </p>
             </div>
           )}
@@ -326,18 +335,21 @@ export default function UniversalChat() {
               )}
 
               {message.sender === 'avatar' && (
-                  <div
-                      dir="auto"
-                      className='text-card-foreground w-full'
-                  >
-                      <div className="prose prose-sm max-w-none text-justify dark:prose-invert">
-                          {renderFormattedText(message.text)}
+                   <div className="flex items-start gap-3">
+                     <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={32} height={32} className="rounded-full" />
+                      <div
+                          dir="auto"
+                          className='text-card-foreground w-full bg-card p-3 rounded-lg'
+                      >
+                          <div className="prose prose-sm max-w-none text-justify dark:prose-invert">
+                              {renderFormattedText(message.text)}
+                          </div>
                       </div>
                   </div>
               )}
               </div>
               {message.sender === 'avatar' && (
-              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity ml-11">
                   <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-gray-200" onClick={() => handleCopy(message.text)}>
                   <Copy className="h-4 w-4 text-muted-foreground" />
                   <span className="sr-only">Copy message</span>
@@ -356,6 +368,7 @@ export default function UniversalChat() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="flex items-start gap-3">
+              <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={32} height={32} className="rounded-full" />
               <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                   <Loader2 className="h-5 w-5 animate-spin text-primary"/>
               </div>
@@ -363,10 +376,18 @@ export default function UniversalChat() {
           )}
       </div>
       </ScrollArea>
-      <div className="p-3 border-t border-border/20 flex justify-center">
-           <form onSubmit={handleSubmit} className="relative w-4/5">
+       <div className="p-3 border-t border-border/20 flex flex-col items-center gap-3">
+          {hasConsulted && (
+             <motion.div initial={{opacity:0, y:10}} animate={{opacity:1, y:0}}>
+              <Button onClick={onStartBuilding} disabled={isLoading}>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Let's Start Building
+              </Button>
+            </motion.div>
+          )}
+           <form onSubmit={handleSubmit} className="relative w-full sm:w-4/5 lg:w-3/5">
             {photoDataUri && (
-                <div className="relative mb-2">
+                <div className="relative mb-2 w-fit mx-auto">
                   <Image src={photoDataUri} alt="Uploaded preview" width={80} height={80} className="rounded-md" />
                   <Button
                     size="icon"

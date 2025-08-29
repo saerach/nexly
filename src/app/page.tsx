@@ -14,93 +14,141 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Code, Smartphone } from 'lucide-react';
 
+type AppState = 'consulting' | 'building';
+
 export default function Home() {
+  const [appState, setAppState] = useState<AppState>('consulting');
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [previewKey, setPreviewKey] = useState(Date.now());
+  const [hasConsulted, setHasConsulted] = useState(false);
 
   const handleGoHome = () => {
     setSelectedAvatar(null);
-    setGeneratedCode("");
   };
 
   const handleCodeGenerated = (code: string) => {
-    // Extract code from markdown
-    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
+    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css|dart)\n([\s\S]*?)```/g;
     const matches = [...code.matchAll(codeBlockRegex)];
     const extractedCode = matches.map(match => match[2]).join('\n\n');
     
     if(extractedCode) {
       setGeneratedCode(extractedCode);
-      // Add a delay to allow file system to update before refreshing preview
       setTimeout(() => {
         setPreviewKey(Date.now());
       }, 1000);
     }
   };
+  
+  const handleStartBuilding = () => {
+    setAppState('building');
+  };
 
-  const MainContent = () => (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
-      {/* Panel 1: Chat Interface */}
-      <div className="lg:col-span-1 flex flex-col min-h-0">
-        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
-          <CardContent className="p-0 h-full">
-            <ChatInterface 
-              key={selectedAvatar?.id} 
-              avatar={selectedAvatar!}
-              onCodeGenerated={handleCodeGenerated}
-            />
-          </CardContent>
-        </Card>
-      </div>
+  const handleConsultation = () => {
+    if (!hasConsulted) {
+      setHasConsulted(true);
+    }
+  };
 
-      {/* Panel 2: Code Editor */}
-      <div className="lg:col-span-1 flex flex-col min-h-0">
-         <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
-           <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-             <Code className="w-5 h-5" />
-             <h2 className="font-semibold text-base">Code Editor</h2>
-           </div>
-          <CardContent className="p-0 h-full">
-            <CodeEditor code={generatedCode} />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Panel 3: Mobile Preview */}
-      <div className="lg:col-span-1 flex flex-col min-h-0">
-        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
-            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-             <Smartphone className="w-5 h-5" />
-             <h2 className="font-semibold text-base">Live Preview</h2>
-           </div>
-          <CardContent className="p-0 h-full">
-            <MobilePreview key={previewKey} />
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-
-  const WelcomeContent = () => (
+  const ConsultingContent = () => (
     <motion.div
       key="universal-chat"
       initial={{ opacity: 0, y: 50, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 50, scale: 0.9 }}
+      exit={{ opacity: 0, y: -50, scale: 0.9 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="flex-grow flex flex-col min-h-0"
     >
       <section className="w-full flex-grow flex flex-col min-h-0">
-          <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
           <CardContent className="p-0 h-full">
-            <UniversalChat />
+            <UniversalChat 
+              onStartBuilding={handleStartBuilding}
+              onConsultation={handleConsultation}
+              hasConsulted={hasConsulted}
+            />
           </CardContent>
         </Card>
       </section>
     </motion.div>
   );
 
+  const BuildingContent = () => (
+     <motion.div
+        key="building-content"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -20 }}
+        transition={{ duration: 0.5 }}
+        className="flex-grow flex flex-col min-h-0"
+      >
+        <motion.div layout className="mb-2">
+            <AvatarCarousel
+              avatars={AVATARS.filter(a => a.id !== 'pm-paula')} // Exclude PM
+              selectedAvatar={selectedAvatar}
+              onSelectAvatar={setSelectedAvatar}
+            />
+        </motion.div>
+
+        <AnimatePresence mode="wait">
+        {selectedAvatar ? (
+             <motion.div
+              key="avatar-chat-layout"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="flex-grow flex flex-col min-h-0"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
+                <div className="lg:col-span-1 flex flex-col min-h-0">
+                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                    <CardContent className="p-0 h-full">
+                      <ChatInterface 
+                        key={selectedAvatar?.id} 
+                        avatar={selectedAvatar!}
+                        onCodeGenerated={handleCodeGenerated}
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+                <div className="lg:col-span-1 flex flex-col min-h-0">
+                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                    <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+                      <Code className="w-5 h-5" />
+                      <h2 className="font-semibold text-base">Code Editor</h2>
+                    </div>
+                    <CardContent className="p-0 h-full">
+                      <CodeEditor code={generatedCode} />
+                    </CardContent>
+                  </Card>
+                </div>
+                <div className="lg:col-span-1 flex flex-col min-h-0">
+                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+                      <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+                      <Smartphone className="w-5 h-5" />
+                      <h2 className="font-semibold text-base">Live Preview</h2>
+                    </div>
+                    <CardContent className="p-0 h-full">
+                      <MobilePreview key={previewKey} />
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </motion.div>
+        ) : (
+          <motion.div
+            key="select-avatar-prompt"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex-grow flex flex-col items-center justify-center text-center text-muted-foreground"
+          >
+            <p className="text-lg font-medium">Select a developer from the team above to start building.</p>
+          </motion.div>
+        )}
+        </AnimatePresence>
+      </motion.div>
+  );
 
   return (
     <motion.main 
@@ -117,33 +165,18 @@ export default function Home() {
               Mobile App Studio
             </h1>
             <p className="text-muted-foreground mt-0.3 text-lg">
-              Your AI-powered mobile development team.
+              {appState === 'consulting'
+                ? 'Your AI Product Manager'
+                : 'Your AI-powered mobile development team.'}
             </p>
           </header>
-
-          <section className="mb-2">
-            <AvatarCarousel
-              avatars={AVATARS}
-              selectedAvatar={selectedAvatar}
-              onSelectAvatar={setSelectedAvatar}
-            />
-          </section>
         </motion.div>
         
         <AnimatePresence mode="wait">
-          {selectedAvatar ? (
-            <motion.div
-              key="avatar-chat-layout"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.5 }}
-              className="flex-grow flex flex-col min-h-0"
-            >
-              <MainContent />
-            </motion.div>
+          {appState === 'consulting' ? (
+            <ConsultingContent />
           ) : (
-             <WelcomeContent />
+            <BuildingContent />
           )}
         </AnimatePresence>
       </div>
