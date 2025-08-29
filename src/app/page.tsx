@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Avatar } from '@/lib/types';
 import { AVATARS } from '@/lib/constants';
 import AvatarCarousel from '@/components/AvatarCarousel';
@@ -25,6 +25,27 @@ export default function Home() {
   const [hasConsulted, setHasConsulted] = useState(false);
   const [projectSummary, setProjectSummary] = useState<string | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
+  const [errorToFix, setErrorToFix] = useState<string | null>(null);
+
+  // Listen for errors from the iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) {
+        // Ignore messages from other origins
+        return;
+      }
+      if (event.data.type === 'PREVIEW_ERROR') {
+        const errorMessage = `An error occurred in the live preview: ${event.data.error.message}. Stack: ${event.data.error.stack}`;
+        setErrorToFix(errorMessage);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+
+    return () => {
+      window.removeEventListener('message', handleMessage);
+    };
+  }, []);
 
   const handleGoHome = () => {
     setSelectedAvatar(null);
@@ -39,6 +60,8 @@ export default function Home() {
     
     if(extractedCode) {
       setGeneratedCode(extractedCode);
+      // Reset error state after new code is generated
+      setErrorToFix(null);
       setTimeout(() => {
         setPreviewKey(Date.now());
       }, 1000);
@@ -114,6 +137,7 @@ export default function Home() {
       }
     
       const interval = setInterval(() => {
+        if (document.hidden) return; // Don't cycle if the tab is not visible
         setSelectedAvatar(currentAvatar => {
           if (!currentAvatar) return developers[0];
           const currentIndex = developers.findIndex(d => d.id === currentAvatar.id);
@@ -162,6 +186,7 @@ export default function Home() {
                         avatar={selectedAvatar!}
                         onCodeGenerated={handleCodeGenerated}
                         projectSummary={projectSummary}
+                        errorToFix={errorToFix}
                       />
                     </CardContent>
                   </Card>
@@ -184,7 +209,7 @@ export default function Home() {
                       <h2 className="font-semibold text-base font-headline">Live Preview</h2>
                     </div>
                     <CardContent className="p-0 h-full">
-                      <MobilePreview key={previewKey} />
+                      <MobilePreview key={previewKey} code={generatedCode} />
                     </CardContent>
                   </Card>
                 </div>

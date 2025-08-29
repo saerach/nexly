@@ -26,6 +26,7 @@ interface ChatInterfaceProps {
   avatar: Avatar | null;
   onCodeGenerated?: (code: string) => void;
   projectSummary?: string | null;
+  errorToFix?: string | null;
 }
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
@@ -88,7 +89,7 @@ const renderFormattedText = (text: string): ReactNode[] => {
   return elements;
 };
 
-export default function ChatInterface({ avatar, onCodeGenerated, projectSummary }: ChatInterfaceProps) {
+export default function ChatInterface({ avatar, onCodeGenerated, projectSummary, errorToFix }: ChatInterfaceProps) {
   const { toast } = useToast();
   const localStorageKey = avatar ? `chat-history-${avatar.id}` : 'chat-history-fallback';
   
@@ -150,6 +151,15 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
       setIsLoading(false);
     }
   }, [avatar, messages, setMessages, toast, onCodeGenerated]);
+
+  useEffect(() => {
+    if (errorToFix && !isLoading) {
+      const errorPrompt = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue.`;
+      processAndSendMessage(errorPrompt);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorToFix, avatar, isLoading]); // Only re-run if errorToFix or avatar changes
+
 
   const handleStopRecording = useCallback(() => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
@@ -295,7 +305,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
               avatarRole: avatar.role,
               identityContext: avatar.identityContext,
               chatHistory: chatHistoryForAI,
-              userInput: "Based on the project brief, what is your first action?",
+              userInput: "Based on the project brief, what is your first action? Please provide the full initial code for the main application page.",
             });
 
             const avatarMessage: Message = {
@@ -490,5 +500,3 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary 
     </AnimatePresence>
   );
 }
-
-    
