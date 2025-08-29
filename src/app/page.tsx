@@ -255,6 +255,11 @@ export default function Home() {
           <span className="meteor" style={{ top: '60%', left: '90%', animationDelay: '0.8s' }}></span>
           <span className="meteor" style={{ top: '10%', left: '30%', animationDelay: '1.5s' }}></span>
           <span className="meteor" style={{ top: '90%', left: '50%', animationDelay: '2.2s' }}></span>
+          <span className="meteor" style={{ top: '5%', left: '5%', animationDelay: '0.5s' }}></span>
+          <span className="meteor" style={{ top: '85%', left: '15%', animationDelay: '1.2s' }}></span>
+          <span className="meteor" style={{ top: '50%', left: '60%', animationDelay: '2.8s' }}></span>
+          <span className="meteor" style={{ top: '30%', left: '70%', animationDelay: '3.5s' }}></span>
+          <span className="meteor" style={{ top: '70%', left: '25%', animationDelay: '4.1s' }}></span>
         </div>
       </div>
 
@@ -279,8 +284,10 @@ export default function Home() {
         </AnimatePresence>
       </div>
        <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1 font-code z-10">
-        made by mlyonet.com copyright 2025
+        made by mlyonet.com copyright 2024
       </footer>
     </motion.main>
   );
 }
+
+    
