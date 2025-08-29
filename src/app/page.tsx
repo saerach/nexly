@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Avatar } from '@/lib/types';
 import { AVATARS } from '@/lib/constants';
 import AvatarCarousel from '@/components/AvatarCarousel';
@@ -13,6 +13,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Code, Smartphone } from 'lucide-react';
+import { summarizeChatHistory } from '@/ai/flows/summarize-chat-history';
 
 type AppState = 'consulting' | 'building';
 
@@ -22,10 +23,13 @@ export default function Home() {
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [previewKey, setPreviewKey] = useState(Date.now());
   const [hasConsulted, setHasConsulted] = useState(false);
+  const [projectSummary, setProjectSummary] = useState<string | null>(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
 
   const handleGoHome = () => {
     setSelectedAvatar(null);
     setAppState('consulting');
+    setProjectSummary(null);
   };
 
   const handleCodeGenerated = (code: string) => {
@@ -41,8 +45,22 @@ export default function Home() {
     }
   };
   
-  const handleStartBuilding = () => {
-    setAppState('building');
+  const handleStartBuilding = async (chatHistory: string) => {
+    setIsSummarizing(true);
+    try {
+      const summary = await summarizeChatHistory({
+        chatHistory: chatHistory,
+        avatarRole: 'Product Manager',
+      });
+      setProjectSummary(summary.summary);
+      setAppState('building');
+    } catch (error) {
+      console.error("Error summarizing history:", error);
+      // Fallback to starting without a summary
+      setAppState('building');
+    } finally {
+      setIsSummarizing(false);
+    }
   };
 
   const handleConsultation = () => {
@@ -67,6 +85,7 @@ export default function Home() {
               onStartBuilding={handleStartBuilding}
               onConsultation={handleConsultation}
               hasConsulted={hasConsulted}
+              isSummarizing={isSummarizing}
             />
           </CardContent>
         </Card>
@@ -85,7 +104,29 @@ export default function Home() {
     </motion.div>
   );
 
-  const BuildingContent = () => (
+  const BuildingContent = () => {
+    const developers = AVATARS.filter(a => a.id !== 'pm-paula');
+
+    useEffect(() => {
+      // Start with the first developer
+      if (!selectedAvatar) {
+        setSelectedAvatar(developers[0]);
+      }
+    
+      const interval = setInterval(() => {
+        setSelectedAvatar(currentAvatar => {
+          if (!currentAvatar) return developers[0];
+          const currentIndex = developers.findIndex(d => d.id === currentAvatar.id);
+          const nextIndex = (currentIndex + 1) % developers.length;
+          return developers[nextIndex];
+        });
+      }, 7000); // Rotate every 7 seconds
+    
+      return () => clearInterval(interval);
+    }, []);
+
+
+    return (
      <motion.div
         key="building-content"
         initial={{ opacity: 0, y: 20 }}
@@ -96,7 +137,7 @@ export default function Home() {
       >
         <motion.div layout className="mb-2">
             <AvatarCarousel
-              avatars={AVATARS.filter(a => a.id !== 'pm-paula')} // Exclude PM
+              avatars={developers} // Exclude PM
               selectedAvatar={selectedAvatar}
               onSelectAvatar={setSelectedAvatar}
             />
@@ -105,7 +146,7 @@ export default function Home() {
         <AnimatePresence mode="wait">
         {selectedAvatar ? (
              <motion.div
-              key="avatar-chat-layout"
+              key={selectedAvatar.id}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -120,6 +161,7 @@ export default function Home() {
                         key={selectedAvatar?.id} 
                         avatar={selectedAvatar!}
                         onCodeGenerated={handleCodeGenerated}
+                        projectSummary={projectSummary}
                       />
                     </CardContent>
                   </Card>
@@ -149,18 +191,20 @@ export default function Home() {
               </div>
             </motion.div>
         ) : (
+          // This part is now less likely to be seen, but kept as a fallback
           <motion.div
             key="select-avatar-prompt"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, y: 0 }}
             className="flex-grow flex flex-col items-center justify-center text-center text-muted-foreground"
           >
-            <p className="text-lg font-medium">Select a developer from the team above to start building.</p>
+            <p className="text-lg font-medium">Initializing development team...</p>
           </motion.div>
         )}
         </AnimatePresence>
       </motion.div>
-  );
+    )
+  };
 
   return (
     <motion.main 

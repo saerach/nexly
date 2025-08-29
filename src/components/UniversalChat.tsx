@@ -54,13 +54,14 @@ const renderFormattedText = (text: string): ReactNode[] => {
 };
 
 interface UniversalChatProps {
-  onStartBuilding: () => void;
+  onStartBuilding: (chatHistory: string) => void;
   onConsultation: () => void;
   hasConsulted: boolean;
+  isSummarizing: boolean;
 }
 
 
-export default function UniversalChat({ onStartBuilding, onConsultation, hasConsulted }: UniversalChatProps) {
+export default function UniversalChat({ onStartBuilding, onConsultation, hasConsulted, isSummarizing }: UniversalChatProps) {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -379,9 +380,18 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
        <div className="p-3 border-t border-border/20 flex flex-col items-center gap-3">
           {hasConsulted && (
              <motion.div initial={{opacity:0, y:10}} animate={{opacity:1, y:0}}>
-              <Button onClick={onStartBuilding} disabled={isLoading}>
-                <Sparkles className="mr-2 h-4 w-4" />
-                Let's Start Building
+              <Button onClick={() => onStartBuilding(formatChatHistoryForAI(messages))} disabled={isLoading || isSummarizing}>
+                {isSummarizing ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Finalizing Plan...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Let's Start Building
+                  </>
+                )}
               </Button>
             </motion.div>
           )}

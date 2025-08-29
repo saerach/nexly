@@ -11,14 +11,21 @@ import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Bot, User, Loader2, Copy, Printer, Mic } from 'lucide-react';
+import { Send, Bot, User, Loader2, Copy, Printer, Mic, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface ChatInterfaceProps {
   avatar: Avatar | null;
   onCodeGenerated?: (code: string) => void;
+  projectSummary?: string | null;
 }
 
 const locations = [
@@ -96,7 +103,7 @@ const renderFormattedText = (text: string): ReactNode[] => {
   return elements;
 };
 
-export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterfaceProps) {
+export default function ChatInterface({ avatar, onCodeGenerated, projectSummary }: ChatInterfaceProps) {
   const { toast } = useToast();
   const localStorageKey = avatar ? `chat-history-${avatar.id}` : 'chat-history-fallback';
   
@@ -289,6 +296,54 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
     }
   }, [messages]);
 
+  useEffect(() => {
+    if (projectSummary && avatar && messages.length === 0) {
+      setIsLoading(true);
+      const kickoffMessage = `Okay team, let's get started. Based on my conversation with the user, here's the project plan:\n\n**Project Brief:**\n${projectSummary}\n\n${avatar.name}, you're up. What's your first step?`;
+      
+      const systemMessage: Message = {
+        id: `system-${Date.now()}`,
+        text: kickoffMessage,
+        sender: 'avatar',
+        timestamp: Date.now(),
+      };
+      setMessages(prev => [...prev, systemMessage]);
+
+      setTimeout(async () => {
+         try {
+            const chatHistoryForAI = formatChatHistoryForAI([systemMessage]);
+            const response = await generateAvatarResponse({
+              avatarRole: avatar.role,
+              identityContext: avatar.identityContext,
+              chatHistory: chatHistoryForAI,
+              userInput: "Based on the project brief, what is your first action?",
+            });
+
+            const avatarMessage: Message = {
+              id: `avatar-${Date.now()}`,
+              text: response.response,
+              sender: 'avatar',
+              timestamp: Date.now(),
+            };
+            setMessages(prevMessages => [...prevMessages, avatarMessage]);
+            if (onCodeGenerated) {
+              onCodeGenerated(response.response);
+            }
+          } catch (error) {
+            console.error('Error generating avatar response:', error);
+             toast({
+              variant: "destructive",
+              title: "Oh no! Something went wrong.",
+              description: "There was a problem communicating with the AI. Please try again.",
+            });
+          } finally {
+            setIsLoading(false);
+          }
+      }, 1000);
+    }
+  }, [projectSummary, avatar]);
+
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     await processAndSendMessage(input);
@@ -297,7 +352,8 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
   const getPlaceholder = () => {
     if (isRecording) return "Listening... Tap mic to stop.";
     if (isTranscribing) return "Transcribing...";
-    return "Talk to me...";
+    if (isLoading) return "Thinking...";
+    return `Chat with ${avatar?.name || 'developer'}...`
   };
 
   return (
@@ -333,6 +389,21 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
                 </p>
               </div>
             </div>
+            {projectSummary && (
+               <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <FileText className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs bg-background text-foreground border border-border shadow-lg p-4 rounded-lg">
+                      <h4 className="font-bold mb-2">Project Brief</h4>
+                      <p className="text-xs whitespace-pre-wrap">{projectSummary}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+            )}
           </div>
 
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
@@ -385,7 +456,7 @@ export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterface
                   )}
                 </motion.div>
               ))}
-              {isLoading && messages[messages.length-1]?.sender === 'user' && (
+              {isLoading && (
                 <motion.div 
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
