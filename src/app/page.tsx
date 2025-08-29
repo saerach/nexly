@@ -258,7 +258,7 @@ export default function Home() {
               MATE app studio
             </h1>
             <p className="text-muted-foreground mt-0.3 text-lg font-body">
-              {appState !== 'consulting' ? 'Your AI-powered mobile development team.' : 'Your AI product manager for building mobile apps.'}
+              Building Mobile Apps
             </p>
           </header>
         </motion.div>
