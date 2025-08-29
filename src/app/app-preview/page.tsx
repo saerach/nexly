@@ -8,36 +8,46 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 
 export default function AppPreviewPage({ searchParams }: { searchParams: { code: string } }) {
   const [isMounted, setIsMounted] = useState(false);
+  const [html, setHtml] = useState('');
 
   useEffect(() => {
-    // This effect runs once on the client after the initial render,
-    // ensuring that any logic depending on client-side state or APIs
-    // doesn't cause a hydration mismatch.
+    // This effect runs once on the client after the initial render.
+    // We set isMounted to true, which triggers a re-render.
     setIsMounted(true);
   }, []);
 
-  const placeholderHtml = `
-    <div class="flex h-screen w-full items-center justify-center bg-gray-100">
-      <div class="text-center">
-        <h1 class="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
-        <p class="text-gray-600">Your generated app will appear here.</p>
-      </div>
-    </div>
-  `;
+  useEffect(() => {
+    // This effect runs only on the client, and only after isMounted is true.
+    // This is the safe place to access searchParams.
+    if (isMounted) {
+      const decodedCode = searchParams.code ? decodeURIComponent(searchParams.code) : `
+        <div class="flex h-screen w-full items-center justify-center bg-gray-100">
+          <div class="text-center">
+            <h1 class="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
+            <p class="text-gray-600">Your generated app will appear here.</p>
+          </div>
+        </div>
+      `;
+      setHtml(decodedCode);
+    }
+  }, [isMounted, searchParams.code]);
 
-  // On the server and the initial client render, return the placeholder.
+  // On the server and the initial client render, return a static placeholder.
+  // This ensures the server and client HTML match, preventing hydration errors.
   if (!isMounted) {
     return (
         <ErrorBoundary>
-            <div dangerouslySetInnerHTML={{ __html: placeholderHtml }} />
+            <div className="flex h-screen w-full items-center justify-center bg-gray-100">
+              <div className="text-center">
+                <h1 className="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
+                <p className="text-gray-600">Loading live preview...</p>
+              </div>
+            </div>
         </ErrorBoundary>
     );
   }
 
-  // After the component has mounted on the client, we can safely access searchParams
-  // and render the dynamic content.
-  const decodedCode = searchParams.code ? decodeURIComponent(searchParams.code) : placeholderHtml;
-
+  // After mounting on the client, we can safely render the dynamic content.
   return (
     <ErrorBoundary>
        {/* 
@@ -47,7 +57,7 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
         or using a library that safely handles dynamic rendering.
         For this prototype, we accept the risk for the sake of simplicity.
       */}
-      <div dangerouslySetInnerHTML={{ __html: decodedCode }} />
+      <div dangerouslySetInnerHTML={{ __html: html }} />
     </ErrorBoundary>
   );
 }

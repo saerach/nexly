@@ -18,7 +18,18 @@ export default function CodeEditor({ code }: CodeEditorProps) {
     }, []);
 
     if (!isMounted) {
-        return null;
+        return (
+          <ScrollArea className="h-full w-full bg-[#1e1e1e]">
+            <div className="p-4 flex font-code">
+              <div className="text-right text-gray-500 pr-4 select-none">1</div>
+              <pre className="flex-1">
+                <code className="text-sm text-white whitespace-pre-wrap break-words">
+                  // Loading code editor...
+                </code>
+              </pre>
+            </div>
+          </ScrollArea>
+        );
     }
 
   return (
