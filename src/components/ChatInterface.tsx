@@ -27,6 +27,7 @@ interface ChatInterfaceProps {
   onCodeGenerated?: (code: string) => void;
   projectSummary?: string | null;
   errorToFix?: string | null;
+  isFixing?: boolean;
 }
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
@@ -89,7 +90,7 @@ const renderFormattedText = (text: string): ReactNode[] => {
   return elements;
 };
 
-export default function ChatInterface({ avatar, onCodeGenerated, projectSummary, errorToFix }: ChatInterfaceProps) {
+export default function ChatInterface({ avatar, onCodeGenerated, projectSummary, errorToFix, isFixing }: ChatInterfaceProps) {
   const { toast } = useToast();
   const localStorageKey = avatar ? `chat-history-${avatar.id}` : 'chat-history-fallback';
   
@@ -153,12 +154,12 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
   }, [avatar, messages, setMessages, toast, onCodeGenerated]);
 
   useEffect(() => {
-    if (errorToFix && !isLoading) {
+    if (errorToFix && isFixing && !isLoading) {
       const errorPrompt = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue. Respond only with the corrected code inside a markdown block.`;
       processAndSendMessage(errorPrompt);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errorToFix, avatar, isLoading]); // Only re-run if errorToFix or avatar changes
+  }, [errorToFix, isFixing, avatar]); // Only re-run if errorToFix or avatar changes
 
 
   const handleStopRecording = useCallback(() => {
@@ -286,7 +287,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
   }, [messages]);
 
   useEffect(() => {
-    if (projectSummary && avatar && messages.length === 0) {
+    if (projectSummary && avatar && messages.length === 0 && avatar.id !== 'debugger-dan') {
       setIsLoading(true);
       const kickoffMessage = `Okay team, let's get started. Based on my conversation with the user, here's the project plan:\n\n**Project Brief:**\n${projectSummary}\n\n${avatar.name}, you're up. Please provide the complete, initial HTML code for the main application page based on this brief.`;
       
@@ -343,6 +344,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
     if (isRecording) return "Listening... Tap mic to stop.";
     if (isTranscribing) return "Transcribing...";
     if (isLoading) return "Thinking...";
+    if (isFixing) return `Asking ${avatar?.name} to fix the error...`;
     return `Chat with ${avatar?.name || 'developer'}...`
   };
 
@@ -465,7 +467,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={getPlaceholder()}
-                  disabled={isLoading || isRecording || isTranscribing}
+                  disabled={isLoading || isRecording || isTranscribing || isFixing}
                   autoComplete="off"
                   className="pr-20 w-full bg-card/50 focus:bg-card"
                 />
@@ -477,13 +479,13 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
                     size="icon" 
                     className={cn("h-8 w-8", isRecording ? "text-red-500 animate-pulse" : "text-muted-foreground")}
                     onClick={handleStartRecording}
-                    disabled={isLoading || isTranscribing}
+                    disabled={isLoading || isTranscribing || isFixing}
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
                   <Button 
                     type="submit" 
-                    disabled={isLoading || isRecording || isTranscribing || !input.trim()} 
+                    disabled={isLoading || isRecording || isTranscribing || !input.trim() || isFixing} 
                     size="icon" 
                     variant="ghost" 
                     className="h-8 w-8"

@@ -58,4 +58,12 @@ export const AVATARS: Avatar[] = [
     role: 'QA & Testing Engineer',
     identityContext: 'You are a Quality Assurance (QA) engineer. You help ensure the application is bug-free by providing strategies and code examples for unit tests, integration tests, and end-to-end tests using frameworks like Jest and Playwright.',
   },
+  {
+    id: 'debugger-dan',
+    name: 'Debugger Dan',
+    image: 'https://i.imgur.com/R5CgY3c.png',
+    dataAiHint: 'debugger engineer',
+    role: 'Debugging & Code Analysis',
+    identityContext: 'You are an expert at debugging complex code. You analyze error messages, stack traces, and existing code to identify the root cause of problems. You provide precise, corrected code and clear explanations for your fixes.',
+  },
 ];

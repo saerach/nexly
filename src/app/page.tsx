@@ -10,9 +10,10 @@ import UniversalChat from '@/components/UniversalChat';
 import CodeEditor from '@/components/CodeEditor';
 import MobilePreview from '@/components/MobilePreview';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Code, Smartphone } from 'lucide-react';
+import { Code, Smartphone, Bug } from 'lucide-react';
 import { summarizeChatHistory } from '@/ai/flows/summarize-chat-history';
 
 type AppState = 'consulting' | 'building';
@@ -26,6 +27,7 @@ export default function Home() {
   const [projectSummary, setProjectSummary] = useState<string | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [errorToFix, setErrorToFix] = useState<string | null>(null);
+  const [isFixing, setIsFixing] = useState(false);
 
   // Listen for errors from the iframe
   useEffect(() => {
@@ -37,6 +39,7 @@ export default function Home() {
       if (event.data.type === 'PREVIEW_ERROR') {
         const errorMessage = `An error occurred in the live preview: ${event.data.error.message}. Stack: ${event.data.error.stack}`;
         setErrorToFix(errorMessage);
+        setIsFixing(false); // Reset fixing state if a new error comes in
       }
     };
 
@@ -51,6 +54,8 @@ export default function Home() {
     setSelectedAvatar(null);
     setAppState('consulting');
     setProjectSummary(null);
+    setErrorToFix(null);
+    setIsFixing(false);
   };
 
   const handleCodeGenerated = (code: string) => {
@@ -61,7 +66,10 @@ export default function Home() {
     if(extractedCode) {
       setGeneratedCode(extractedCode);
       // Reset error state after new code is generated
-      setErrorToFix(null);
+      if (isFixing) {
+        setErrorToFix(null);
+        setIsFixing(false);
+      }
       setTimeout(() => {
         setPreviewKey(Date.now());
       }, 1000);
@@ -83,6 +91,14 @@ export default function Home() {
       setAppState('building');
     } finally {
       setIsSummarizing(false);
+    }
+  };
+
+  const handleFixError = () => {
+    const debuggerAvatar = AVATARS.find(a => a.id === 'debugger-dan');
+    if (debuggerAvatar) {
+      setSelectedAvatar(debuggerAvatar);
+      setIsFixing(true); // Set a flag to indicate we are in "fixing" mode
     }
   };
 
@@ -131,23 +147,29 @@ export default function Home() {
     const developers = AVATARS.filter(a => a.id !== 'pm-paula');
 
     useEffect(() => {
+       // Don't auto-rotate if an error is being fixed
+      if (isFixing || errorToFix) return;
+
       // Start with the first developer
-      if (!selectedAvatar) {
-        setSelectedAvatar(developers[0]);
+      if (!selectedAvatar || selectedAvatar.id === 'debugger-dan') {
+        setSelectedAvatar(developers.find(d => d.id !== 'debugger-dan') || developers[0]);
       }
     
       const interval = setInterval(() => {
-        if (document.hidden) return; // Don't cycle if the tab is not visible
+        if (document.hidden || isFixing || errorToFix) return; // Don't cycle if tab is hidden or fixing error
+        
         setSelectedAvatar(currentAvatar => {
-          if (!currentAvatar) return developers[0];
-          const currentIndex = developers.findIndex(d => d.id === currentAvatar.id);
-          const nextIndex = (currentIndex + 1) % developers.length;
-          return developers[nextIndex];
+          const nonDebuggerDevs = developers.filter(d => d.id !== 'debugger-dan');
+          if (!currentAvatar || currentAvatar.id === 'debugger-dan') return nonDebuggerDevs[0];
+
+          const currentIndex = nonDebuggerDevs.findIndex(d => d.id === currentAvatar.id);
+          const nextIndex = (currentIndex + 1) % nonDebuggerDevs.length;
+          return nonDebuggerDevs[nextIndex];
         });
       }, 7000); // Rotate every 7 seconds
     
       return () => clearInterval(interval);
-    }, []);
+    }, [isFixing, errorToFix]);
 
 
     return (
@@ -166,6 +188,20 @@ export default function Home() {
               onSelectAvatar={setSelectedAvatar}
             />
         </motion.div>
+        
+        {errorToFix && !isFixing && (
+          <motion.div 
+            className="flex justify-center items-center gap-4 my-2 p-3 bg-destructive/20 text-destructive-foreground border border-destructive rounded-lg"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <Bug className="w-6 h-6" />
+            <p className="font-semibold">An error was detected in the preview!</p>
+            <Button onClick={handleFixError} variant="destructive">
+              Ask Dan to Fix This
+            </Button>
+          </motion.div>
+        )}
 
         <AnimatePresence mode="wait">
         {selectedAvatar ? (
@@ -186,7 +222,8 @@ export default function Home() {
                         avatar={selectedAvatar!}
                         onCodeGenerated={handleCodeGenerated}
                         projectSummary={projectSummary}
-                        errorToFix={errorToFix}
+                        errorToFix={isFixing ? errorToFix : null}
+                        isFixing={isFixing}
                       />
                     </CardContent>
                   </Card>
