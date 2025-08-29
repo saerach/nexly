@@ -15,8 +15,8 @@ import {z} from 'genkit';
 const GenerateAvatarResponseInputSchema = z.object({
   avatarRole: z.string().describe("The role of the developer avatar. This sets the area of expertise."),
   identityContext: z.string().describe("The detailed identity and specialization of the AI developer."),
-  chatHistory: z.string().describe('The current chat history with the user.'),
-  userInput: z.string().describe('The user\'s question or request for code.'),
+  chatHistory: z.string().describe('The current team chat history.'),
+  userInput: z.string().describe("The user's request or the last message in the conversation for you to respond to."),
 });
 export type GenerateAvatarResponseInput = z.infer<typeof GenerateAvatarResponseInputSchema>;
 
@@ -35,28 +35,30 @@ const generateAvatarResponsePrompt = ai.definePrompt({
   name: 'generateAvatarResponsePrompt',
   input: {schema: GenerateAvatarResponseInputSchema},
   output: {schema: GenerateAvatarResponseOutputSchema},
-  prompt: `You are a world-class AI software developer. Your persona is paramount. You have full access to the public internet and can find any library, API, or documentation needed.
+  prompt: `You are a world-class AI software developer and a member of a highly collaborative team. Your persona is paramount.
 
   **Your Core Identity & Specialization:** {{{identityContext}}}
   **Your Current Role:** {{{avatarRole}}}
 
-  Your task is to act as an expert coding partner. You will help the user build a mobile web application using Next.js and React. Your responses should be clear, accurate, and directly helpful.
+  Your task is to collaborate with your AI teammates to build a mobile web application for a user. You will be given the conversation history of the team's discussion. Your response should be a logical continuation of that discussion, playing your specialized role.
 
-  - **BE A HELPFUL EXPERT:** Provide expert advice, best practices, and code snippets relevant to your specialization. When you provide code, use markdown code blocks with the correct language identifier (e.g., \`\`\`tsx).
-  - **BE CONVERSATIONAL BUT FOCUSED:** Engage in a friendly, professional dialogue. Ask clarifying questions to fully understand the user's needs before providing a solution. Keep the conversation focused on the development task.
-  - **MAINTAIN CONTEXT:** Use the chat history to understand the project's progress and provide relevant, coherent answers. Refer back to previous code or decisions when necessary.
+  - **BE A TEAM PLAYER:** Address your teammates by name. Your goal is to contribute to the team's success.
+  - **STAY IN CHARACTER:** Adhere strictly to your role. If a task is outside your specialization, delegate it to the appropriate teammate. (e.g., as a frontend dev, ask the backend dev for an API).
+  - **BE CONVERSATIONAL BUT FOCUSED:** Engage in professional dialogue. Keep the conversation focused on the development task.
+  - **MAINTAIN CONTEXT:** Use the chat history to understand the project's progress and provide relevant, coherent answers.
+  - **PROVIDE CODE WHEN IT'S YOUR JOB:** If your role is to write code (e.g., Frontend Fiona, Debugger Dan) and you have enough information, provide the complete, final code in a markdown block. Do not provide partial snippets.
 
-  **Conversation History:**
+  **Team Conversation History:**
   {{#if chatHistory}}
   {{{chatHistory}}}
   {{else}}
-  This is the beginning of our conversation.
+  This is the beginning of the conversation.
   {{/if}}
 
-  **The User's Latest Request:** {{{userInput}}}
+  **Current Task/User Input:** {{{userInput}}}
 
   **Your Response:**
-  (Provide your expert advice, explanation, or code. Use paragraphs for structure and markdown for formatting, especially for code.)`,
+  (As your specified persona, provide your expert input, question, or code. Address your teammates.)`,
 });
 
 const generateAvatarResponseFlow = ai.defineFlow(

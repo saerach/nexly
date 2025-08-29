@@ -4,11 +4,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Avatar } from '@/lib/types';
 import { AVATARS } from '@/lib/constants';
-import AvatarCarousel from '@/components/AvatarCarousel';
-import ChatInterface from '@/components/ChatInterface';
 import UniversalChat from '@/components/UniversalChat';
 import CodeEditor from '@/components/CodeEditor';
 import MobilePreview from '@/components/MobilePreview';
+import TeamChat from '@/components/TeamChat';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -20,7 +19,6 @@ type AppState = 'consulting' | 'building';
 
 export default function Home() {
   const [appState, setAppState] = useState<AppState>('consulting');
-  const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [previewKey, setPreviewKey] = useState(Date.now());
   const [hasConsulted, setHasConsulted] = useState(false);
@@ -33,13 +31,12 @@ export default function Home() {
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) {
-        // Ignore messages from other origins
         return;
       }
       if (event.data.type === 'PREVIEW_ERROR') {
         const errorMessage = `An error occurred in the live preview: ${event.data.error.message}. Stack: ${event.data.error.stack}`;
         setErrorToFix(errorMessage);
-        setIsFixing(false); // Reset fixing state if a new error comes in
+        setIsFixing(true);
       }
     };
 
@@ -51,22 +48,20 @@ export default function Home() {
   }, []);
 
   const handleGoHome = () => {
-    setSelectedAvatar(null);
     setAppState('consulting');
     setProjectSummary(null);
     setErrorToFix(null);
     setIsFixing(false);
+    setGeneratedCode("");
   };
 
-  const handleCodeGenerated = (code: string) => {
+  const handleCodeGenerated = useCallback((code: string) => {
     const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
     const matches = [...code.matchAll(codeBlockRegex)];
     let extractedCode = matches.map(match => match[2]).join('\n\n').trim();
 
-    // Fallback: If no code blocks are found, assume the whole response is code if it looks like it.
     if (!extractedCode) {
-      const lowerCaseCode = code.toLowerCase();
-      // A simple heuristic: if the response includes common code characters and doesn't sound like a regular chat message.
+       const lowerCaseCode = code.toLowerCase();
       if (
         (code.includes('<') || code.includes('{') || code.includes('(') || code.includes('=>')) &&
         !lowerCaseCode.includes('sure, here is the code') && 
@@ -89,7 +84,7 @@ export default function Home() {
         setPreviewKey(Date.now());
       }, 1000);
     }
-  };
+  }, [isFixing]);
   
   const handleStartBuilding = async (chatHistory: string) => {
     setIsSummarizing(true);
@@ -102,18 +97,10 @@ export default function Home() {
       setAppState('building');
     } catch (error) {
       console.error("Error summarizing history:", error);
-      // Fallback to starting without a summary
+      setProjectSummary("Could not generate a summary. The user wants to build an app.");
       setAppState('building');
     } finally {
       setIsSummarizing(false);
-    }
-  };
-
-  const handleFixError = () => {
-    const debuggerAvatar = AVATARS.find(a => a.id === 'debugger-dan');
-    if (debuggerAvatar) {
-      setSelectedAvatar(debuggerAvatar);
-      setIsFixing(true); // Set a flag to indicate we are in "fixing" mode
     }
   };
 
@@ -159,23 +146,6 @@ export default function Home() {
   );
 
   const BuildingContent = () => {
-    const developers = AVATARS.filter(a => a.id !== 'pm-paula');
-
-    useEffect(() => {
-       // When switching to building mode, if no avatar is selected or if the debugger was selected,
-       // default to the first non-debugger developer.
-      if (!selectedAvatar || selectedAvatar.id === 'debugger-dan') {
-        const firstDev = developers.find(d => d.id !== 'debugger-dan');
-        if (firstDev) {
-          setSelectedAvatar(firstDev);
-        }
-      }
-    // This effect should only run once when the building content mounts.
-    // We don't want it to re-run and change the avatar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-
     return (
      <motion.div
         key="building-content"
@@ -185,89 +155,43 @@ export default function Home() {
         transition={{ duration: 0.5 }}
         className="flex-grow flex flex-col min-h-0"
       >
-        <motion.div layout className="mb-2">
-            <AvatarCarousel
-              avatars={developers} // Exclude PM
-              selectedAvatar={selectedAvatar}
-              onSelectAvatar={setSelectedAvatar}
-            />
-        </motion.div>
-        
-        {errorToFix && !isFixing && (
-          <motion.div 
-            className="flex justify-center items-center gap-4 my-2 p-3 bg-destructive/20 text-destructive-foreground border border-destructive rounded-lg"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Bug className="w-6 h-6" />
-            <p className="font-semibold">An error was detected in the preview!</p>
-            <Button onClick={handleFixError} variant="destructive">
-              Ask Dan to Fix This
-            </Button>
-          </motion.div>
-        )}
-
-        <AnimatePresence mode="wait">
-        {selectedAvatar ? (
-             <motion.div
-              key={selectedAvatar.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="flex-grow flex flex-col min-h-0"
-            >
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
-                <div className="lg:col-span-1 flex flex-col min-h-0">
-                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
-                    <CardContent className="p-0 h-full">
-                      <ChatInterface 
-                        key={selectedAvatar?.id} 
-                        avatar={selectedAvatar!}
-                        onCodeGenerated={handleCodeGenerated}
-                        projectSummary={projectSummary}
-                        errorToFix={errorToFix}
-                        isFixing={isFixing}
-                      />
-                    </CardContent>
-                  </Card>
-                </div>
-                <div className="lg:col-span-1 flex flex-col min-h-0">
-                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
-                    <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-                      <Code className="w-5 h-5" />
-                      <h2 className="font-semibold text-base font-headline">Code Editor</h2>
-                    </div>
-                    <CardContent className="p-0 h-full">
-                      <CodeEditor code={generatedCode} />
-                    </CardContent>
-                  </Card>
-                </div>
-                <div className="lg:col-span-1 flex flex-col min-h-0">
-                  <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
-                      <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-                      <Smartphone className="w-5 h-5" />
-                      <h2 className="font-semibold text-base font-headline">Live Preview</h2>
-                    </div>
-                    <CardContent className="p-0 h-full">
-                      <MobilePreview iframeKey={previewKey} code={generatedCode} />
-                    </CardContent>
-                  </Card>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
+          <div className="lg:col-span-1 flex flex-col min-h-0">
+            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+              <CardContent className="p-0 h-full">
+                <TeamChat
+                  projectSummary={projectSummary}
+                  onCodeGenerated={handleCodeGenerated}
+                  errorToFix={errorToFix}
+                  isFixing={isFixing}
+                  onFixHandled={() => { setErrorToFix(null); setIsFixing(false); }}
+                />
+              </CardContent>
+            </Card>
+          </div>
+          <div className="lg:col-span-1 flex flex-col min-h-0">
+            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+              <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+                <Code className="w-5 h-5" />
+                <h2 className="font-semibold text-base font-headline">Code Editor</h2>
               </div>
-            </motion.div>
-        ) : (
-          // This part is now less likely to be seen, but kept as a fallback
-          <motion.div
-            key="select-avatar-prompt"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex-grow flex flex-col items-center justify-center text-center text-muted-foreground"
-          >
-            <p className="text-lg font-medium">Initializing development team...</p>
-          </motion.div>
-        )}
-        </AnimatePresence>
+              <CardContent className="p-0 h-full">
+                <CodeEditor code={generatedCode} />
+              </CardContent>
+            </Card>
+          </div>
+          <div className="lg:col-span-1 flex flex-col min-h-0">
+            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+                <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+                <Smartphone className="w-5 h-5" />
+                <h2 className="font-semibold text-base font-headline">Live Preview</h2>
+              </div>
+              <CardContent className="p-0 h-full">
+                <MobilePreview iframeKey={previewKey} code={generatedCode} />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </motion.div>
     )
   };

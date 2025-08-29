@@ -28,7 +28,7 @@ export default function AvatarCarousel({
     <Carousel
       opts={{
         align: 'start',
-        loop: true,
+        loop: false,
       }}
       className="w-full max-w-5xl mx-auto"
     >

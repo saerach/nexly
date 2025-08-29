@@ -14,4 +14,5 @@ export interface Message {
   sender: 'user' | 'avatar';
   timestamp: number;
   photoDataUri?: string;
+  avatar?: Avatar; // To specify which avatar is speaking in team chat
 }

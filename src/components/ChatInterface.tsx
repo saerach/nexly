@@ -117,8 +117,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
     };
 
     const isErrorFixingPrompt = messageText.startsWith("The following error was detected");
-    // Don't add the visual message if it's the automatic error fix prompt.
-    // The rich error message is added separately in the useEffect.
+    
     if (!isErrorFixingPrompt) {
         setMessages(prev => [...prev, userMessage]);
     }
@@ -159,28 +158,19 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
   }, [avatar, messages, setMessages, toast, onCodeGenerated]);
 
   useEffect(() => {
-    // This effect handles the self-healing workflow.
     if (errorToFix && isFixing && !isLoading && avatar?.id === 'debugger-dan') {
-      
-      // 1. Create a rich, formatted message to display in the chat UI.
       const errorReportMessage: Message = {
         id: `system-error-${Date.now()}`,
         text: `**System Alert: A wild bug has appeared!**\n\nThe following error was detected in the live preview:\n\n\`\`\`\n${errorToFix}\n\`\`\`\n\nPlease analyze the error and provide the complete, corrected code to fix this issue.`,
-        sender: 'user', // Displayed as if the system is the user filing a bug report.
+        sender: 'user', 
         timestamp: Date.now(),
       };
       setMessages(prev => [...prev, errorReportMessage]);
-
-      // 2. Create a direct, precise prompt for the AI.
       const promptForAI = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue. Respond only with the corrected code inside a markdown block. Do not add any explanations or apologies.`;
       
-      // 3. Send the precise prompt to the AI.
-      // Use a timeout to ensure the UI updates before the AI starts processing.
       setTimeout(() => processAndSendMessage(promptForAI), 50);
     }
-  // We only want this to run when isFixing changes for the debugger.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errorToFix, isFixing, avatar]); 
+  }, [errorToFix, isFixing, avatar, isLoading, processAndSendMessage, setMessages]); 
 
 
   const handleStopRecording = useCallback(() => {
@@ -225,7 +215,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             audioChunksRef.current = [];
 
-            if (audioBlob.size < 100) { // Simple check for empty audio
+            if (audioBlob.size < 100) { 
               console.warn("Recorded audio is too small or empty.");
               setIsTranscribing(false);
               return;
@@ -242,7 +232,6 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
                 try {
                     const { text } = await transcribeAudio({ audioDataUri: base64Audio });
                     if (text && text.trim()) {
-                        // Crucially, only send the transcribed text to the chat.
                         await processAndSendMessage(text);
                     }
                 } catch (error) {
