@@ -7,19 +7,23 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 // The AI will overwrite this file to build the user's application.
 
 export default function AppPreviewPage({ searchParams }: { searchParams: { code: string } }) {
-  const [htmlToRender, setHtmlToRender] = useState('');
-
-  useEffect(() => {
-    // This code runs only on the client, preventing hydration mismatches.
-    const code = searchParams.code ? decodeURIComponent(searchParams.code) : `
+  const [htmlToRender, setHtmlToRender] = useState(`
       <div class="flex h-screen w-full items-center justify-center bg-gray-100">
         <div class="text-center">
           <h1 class="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
           <p class="text-gray-600">Your generated app will appear here.</p>
         </div>
       </div>
-    `;
-    setHtmlToRender(code);
+    `);
+
+  useEffect(() => {
+    // This code runs only on the client, preventing hydration mismatches.
+    // By setting the HTML here, we ensure the server and client have the same
+    // initial render.
+    if (searchParams.code) {
+      const decodedCode = decodeURIComponent(searchParams.code);
+      setHtmlToRender(decodedCode);
+    }
   }, [searchParams.code]);
 
   return (
