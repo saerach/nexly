@@ -123,6 +123,27 @@ body {
     transform: rotate(25deg);
     animation: image-shine-effect 3s linear infinite;
   }
+  
+  .animated-rainbow-border {
+    --border-size: 3px;
+    --border-angle: 0deg;
+    position: relative;
+    border-radius: 50%;
+    background-image: conic-gradient(
+        from var(--border-angle),
+        hsl(var(--primary)),
+        hsl(var(--accent)),
+        hsl(var(--chart-2)),
+        hsl(var(--chart-4)),
+        hsl(var(--primary))
+      ),
+      conic-gradient(from var(--border-angle), transparent 20%, hsl(var(--primary)), hsl(var(--accent)));
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    animation: animated-border-spin 3s linear infinite;
+    padding: var(--border-size);
+  }
 }
 
 
@@ -141,5 +162,17 @@ body {
   }
   100% {
     left: 120%;
+  }
+}
+
+@property --border-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes animated-border-spin {
+  to {
+    --border-angle: 360deg;
   }
 }
