@@ -8,17 +8,22 @@ import UniversalChat from '@/components/UniversalChat';
 import CodeEditor from '@/components/CodeEditor';
 import MobilePreview from '@/components/MobilePreview';
 import TeamChat from '@/components/TeamChat';
+import ChatInterface from '@/components/ChatInterface';
+import AvatarCarousel from '@/components/AvatarCarousel';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Code, Smartphone, Bug } from 'lucide-react';
+import { Code, Smartphone, Users, User, Bot } from 'lucide-react';
 import { summarizeChatHistory } from '@/ai/flows/summarize-chat-history';
 
 type AppState = 'consulting' | 'building';
+type BuildingMode = 'team' | 'individual';
 
 export default function Home() {
   const [appState, setAppState] = useState<AppState>('consulting');
+  const [buildingMode, setBuildingMode] = useState<BuildingMode>('team');
+  const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(AVATARS.find(a => a.id === 'frontend-fiona') || null);
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [previewKey, setPreviewKey] = useState(Date.now());
   const [hasConsulted, setHasConsulted] = useState(false);
@@ -30,29 +35,29 @@ export default function Home() {
   // Listen for errors from the iframe
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) {
-        return;
-      }
+      if (event.origin !== window.location.origin) return;
       if (event.data.type === 'PREVIEW_ERROR') {
         const errorMessage = `An error occurred in the live preview: ${event.data.error.message}. Stack: ${event.data.error.stack}`;
         setErrorToFix(errorMessage);
-        setIsFixing(true);
       }
     };
-
     window.addEventListener('message', handleMessage);
-
-    return () => {
-      window.removeEventListener('message', handleMessage);
-    };
+    return () => window.removeEventListener('message', handleMessage);
   }, []);
 
+  const handleFixError = useCallback(() => {
+    setBuildingMode('individual');
+    setSelectedAvatar(AVATARS.find(a => a.id === 'debugger-dan') || null);
+    setIsFixing(true);
+  }, []);
+  
   const handleGoHome = () => {
     setAppState('consulting');
     setProjectSummary(null);
     setErrorToFix(null);
     setIsFixing(false);
     setGeneratedCode("");
+    setBuildingMode('team');
   };
 
   const handleCodeGenerated = useCallback((code: string) => {
@@ -75,7 +80,6 @@ export default function Home() {
     
     if(extractedCode) {
       setGeneratedCode(extractedCode);
-      // Reset error state after new code is generated
       if (isFixing) {
         setErrorToFix(null);
         setIsFixing(false);
@@ -153,21 +157,51 @@ export default function Home() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
         transition={{ duration: 0.5 }}
-        className="flex-grow flex flex-col min-h-0"
+        className="flex-grow flex flex-col min-h-0 gap-4"
       >
+        <div className="flex items-center justify-center gap-2">
+            <Button onClick={() => setBuildingMode('team')} variant={buildingMode === 'team' ? 'default' : 'outline'}>
+                <Users className="w-4 h-4 mr-2"/> Team Mode
+            </Button>
+            <Button onClick={() => setBuildingMode('individual')} variant={buildingMode === 'individual' ? 'default' : 'outline'}>
+                <User className="w-4 h-4 mr-2"/> Solo Mode
+            </Button>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
           <div className="lg:col-span-1 flex flex-col min-h-0">
-            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
-              <CardContent className="p-0 h-full">
-                <TeamChat
-                  projectSummary={projectSummary}
-                  onCodeGenerated={handleCodeGenerated}
-                  errorToFix={errorToFix}
-                  isFixing={isFixing}
-                  onFixHandled={() => { setErrorToFix(null); setIsFixing(false); }}
-                />
-              </CardContent>
-            </Card>
+             {buildingMode === 'team' ? (
+                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+                    <CardContent className="p-0 h-full">
+                    <TeamChat
+                        projectSummary={projectSummary}
+                        onCodeGenerated={handleCodeGenerated}
+                        errorToFix={errorToFix}
+                        isFixing={isFixing}
+                        onFixHandled={() => { setErrorToFix(null); setIsFixing(false); }}
+                    />
+                    </CardContent>
+                </Card>
+             ) : (
+                <div className="flex flex-col gap-4 h-full">
+                    <AvatarCarousel
+                        avatars={AVATARS.filter(a => a.id !== 'pm-paula')}
+                        selectedAvatar={selectedAvatar}
+                        onSelectAvatar={setSelectedAvatar}
+                    />
+                    <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+                        <CardContent className="p-0 h-full">
+                        <ChatInterface
+                            avatar={selectedAvatar}
+                            projectSummary={projectSummary}
+                            onCodeGenerated={handleCodeGenerated}
+                            errorToFix={errorToFix}
+                            isFixing={isFixing}
+                        />
+                        </CardContent>
+                    </Card>
+                </div>
+             )}
           </div>
           <div className="lg:col-span-1 flex flex-col min-h-0">
             <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
@@ -183,9 +217,17 @@ export default function Home() {
           <div className="lg:col-span-1 flex flex-col min-h-0">
             <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                 <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-                <Smartphone className="w-5 h-5" />
-                <h2 className="font-semibold text-base font-headline">Live Preview</h2>
-              </div>
+                    <Smartphone className="w-5 h-5" />
+                    <h2 className="font-semibold text-base font-headline">Live Preview</h2>
+                     {errorToFix && (
+                      <motion.div initial={{opacity: 0, scale:0.5}} animate={{opacity:1, scale:1}}>
+                        <Button variant="destructive" size="sm" onClick={handleFixError}>
+                          <Bot className="w-4 h-4 mr-2" />
+                          Ask Dan to Fix This
+                        </Button>
+                      </motion.div>
+                    )}
+                </div>
               <CardContent className="p-0 h-full">
                 <MobilePreview iframeKey={previewKey} code={generatedCode} />
               </CardContent>
