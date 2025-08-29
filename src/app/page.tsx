@@ -120,7 +120,7 @@ export default function Home() {
               <h2 className="font-semibold text-base font-headline">Live Preview</h2>
             </div>
             <CardContent className="p-0 h-full">
-              <MobilePreview key={previewKey} />
+              <MobilePreview iframeKey={previewKey} />
             </CardContent>
           </Card>
       </div>
@@ -209,7 +209,7 @@ export default function Home() {
                       <h2 className="font-semibold text-base font-headline">Live Preview</h2>
                     </div>
                     <CardContent className="p-0 h-full">
-                      <MobilePreview key={previewKey} code={generatedCode} />
+                      <MobilePreview iframeKey={previewKey} code={generatedCode} />
                     </CardContent>
                   </Card>
                 </div>
