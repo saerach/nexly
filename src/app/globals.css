@@ -8,72 +8,72 @@ body {
 
 @layer base {
   :root {
-    --background: 220 15% 15%;
-    --foreground: 220 10% 90%;
-    --card: 220 15% 20%;
-    --card-foreground: 220 10% 90%;
-    --popover: 220 15% 12%;
-    --popover-foreground: 220 10% 90%;
-    --primary: 320 70% 60%;
-    --primary-foreground: 320 100% 98%;
-    --secondary: 220 15% 25%;
-    --secondary-foreground: 220 10% 95%;
-    --muted: 220 15% 25%;
-    --muted-foreground: 220 10% 60%;
-    --accent: 180 80% 50%;
-    --accent-foreground: 180 100% 10%;
+    --background: 228 12% 15%;
+    --foreground: 228 10% 90%;
+    --card: 228 12% 20%;
+    --card-foreground: 228 10% 90%;
+    --popover: 228 12% 12%;
+    --popover-foreground: 228 10% 90%;
+    --primary: 12 90% 58%;
+    --primary-foreground: 12 100% 98%;
+    --secondary: 228 12% 25%;
+    --secondary-foreground: 228 10% 95%;
+    --muted: 228 12% 25%;
+    --muted-foreground: 228 10% 60%;
+    --accent: 48 95% 55%;
+    --accent-foreground: 48 100% 10%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 15% 25%;
-    --input: 220 15% 25%;
-    --ring: 320 70% 60%;
+    --border: 228 12% 25%;
+    --input: 228 12% 25%;
+    --ring: 12 90% 58%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 220 15% 12%;
-    --sidebar-foreground: 220 10% 90%;
-    --sidebar-primary: 320 70% 60%;
-    --sidebar-primary-foreground: 320 100% 98%;
-    --sidebar-accent: 220 15% 20%;
-    --sidebar-accent-foreground: 220 10% 95%;
-    --sidebar-border: 220 15% 20%;
-    --sidebar-ring: 320 70% 60%;
+    --sidebar-background: 228 12% 12%;
+    --sidebar-foreground: 228 10% 90%;
+    --sidebar-primary: 12 90% 58%;
+    --sidebar-primary-foreground: 12 100% 98%;
+    --sidebar-accent: 228 12% 20%;
+    --sidebar-accent-foreground: 228 10% 95%;
+    --sidebar-border: 228 12% 20%;
+    --sidebar-ring: 12 90% 58%;
   }
   .dark {
-    --background: 220 15% 15%;
-    --foreground: 220 10% 90%;
-    --card: 220 15% 20%;
-    --card-foreground: 220 10% 90%;
-    --popover: 220 15% 12%;
-    --popover-foreground: 220 10% 90%;
-    --primary: 320 70% 60%;
-    --primary-foreground: 320 100% 98%;
-    --secondary: 220 15% 25%;
-    --secondary-foreground: 220 10% 95%;
-    --muted: 220 15% 25%;
-    --muted-foreground: 220 10% 60%;
-    --accent: 180 80% 50%;
-    --accent-foreground: 180 100% 10%;
+    --background: 228 12% 15%;
+    --foreground: 228 10% 90%;
+    --card: 228 12% 20%;
+    --card-foreground: 228 10% 90%;
+    --popover: 228 12% 12%;
+    --popover-foreground: 228 10% 90%;
+    --primary: 12 90% 58%;
+    --primary-foreground: 12 100% 98%;
+    --secondary: 228 12% 25%;
+    --secondary-foreground: 228 10% 95%;
+    --muted: 228 12% 25%;
+    --muted-foreground: 228 10% 60%;
+    --accent: 48 95% 55%;
+    --accent-foreground: 48 100% 10%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 15% 25%;
-    --input: 220 15% 25%;
-    --ring: 320 70% 60%;
+    --border: 228 12% 25%;
+    --input: 228 12% 25%;
+    --ring: 12 90% 58%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 220 15% 12%;
-    --sidebar-foreground: 220 10% 90%;
-    --sidebar-primary: 320 70% 60%;
-    --sidebar-primary-foreground: 320 100% 98%;
-    --sidebar-accent: 220 15% 20%;
-    --sidebar-accent-foreground: 220 10% 95%;
-    --sidebar-border: 220 15% 20%;
-    --sidebar-ring: 320 70% 60%;
+    --sidebar-background: 228 12% 12%;
+    --sidebar-foreground: 228 10% 90%;
+    --sidebar-primary: 12 90% 58%;
+    --sidebar-primary-foreground: 12 100% 98%;
+    --sidebar-accent: 228 12% 20%;
+    --sidebar-accent-foreground: 228 10% 95%;
+    --sidebar-border: 228 12% 20%;
+    --sidebar-ring: 12 90% 58%;
   }
 }
 
@@ -87,6 +87,9 @@ body {
 }
 
 @layer utilities {
+  .text-glow {
+    text-shadow: 0 0 8px hsl(var(--primary) / 0.5), 0 0 20px hsl(var(--foreground) / 0.3);
+  }
   .text-shine {
     @apply bg-clip-text text-transparent;
     background-image: linear-gradient(

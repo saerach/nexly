@@ -10,9 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['"Fira Code"', 'monospace'],
-        headline: ['"Orbitron"', 'sans-serif'],
-        ubuntu: ['"Orbitron"', 'sans-serif'], // Keep for legacy if needed
+        body: ['"Lato"', 'sans-serif'],
+        headline: ['"Montserrat"', 'sans-serif'],
         code: ['"Fira Code"', 'monospace'],
       },
       colors: {
