@@ -253,11 +253,11 @@ export default function Home() {
 
       <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">
         <motion.div layout>
-          <header className="text-center mb-4 cursor-pointer" onClick={handleGoHome}>
+          <header className="text-center mb-4 cursor-pointer flex flex-col items-center" onClick={handleGoHome}>
             <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
               MATE app studio
             </h1>
-            <p className="text-muted-foreground mt-0.3 text-lg font-body">
+            <p className="text-muted-foreground mt-1 text-lg font-body">
               Building Mobile Apps
             </p>
           </header>
