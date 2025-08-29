@@ -116,7 +116,13 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
       timestamp: Date.now(),
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    // Don't add the message to the list if it's the automatic error fix prompt
+    // The error message is added separately in the useEffect
+    const isErrorFixingPrompt = messageText.startsWith("The following error was detected");
+    if (!isErrorFixingPrompt) {
+        setMessages(prev => [...prev, userMessage]);
+    }
+    
     setInput('');
     setIsLoading(true);
 
@@ -147,19 +153,31 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
         title: "Oh no! Something went wrong.",
         description: "There was a problem communicating with the AI. Please try again.",
       });
-      setMessages(prev => prev.filter(m => m.id !== userMessage.id));
+      // Do not filter out the user message here, as it might be a regular message that failed.
+      // Let the user decide to retry.
     } finally {
       setIsLoading(false);
     }
   }, [avatar, messages, setMessages, toast, onCodeGenerated]);
 
   useEffect(() => {
-    if (errorToFix && isFixing && !isLoading) {
-      const errorPrompt = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue. Respond only with the corrected code inside a markdown block.`;
-      processAndSendMessage(errorPrompt);
+    if (errorToFix && isFixing && !isLoading && avatar?.id === 'debugger-dan') {
+      const errorReportMessage: Message = {
+        id: `system-error-${Date.now()}`,
+        text: `**System Alert: A wild bug has appeared!**\n\nThe following error was detected in the live preview:\n\n\`\`\`\n${errorToFix}\n\`\`\`\n\nPlease analyze the error and provide the complete, corrected code to fix this issue.`,
+        sender: 'user', // Displayed as a user message for clarity
+        timestamp: Date.now(),
+      };
+
+      setMessages(prev => [...prev, errorReportMessage]);
+
+      const promptForAI = `The following error was detected in the app preview: "${errorToFix}". Please analyze the error and the existing code, then provide the complete, corrected code to fix this issue. Respond only with the corrected code inside a markdown block. Do not add any explanations or apologies.`;
+      
+      // Use a timeout to ensure the state update is processed before sending to AI
+      setTimeout(() => processAndSendMessage(promptForAI), 50);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errorToFix, isFixing, avatar]); // Only re-run if errorToFix or avatar changes
+  }, [errorToFix, isFixing, avatar]); 
 
 
   const handleStopRecording = useCallback(() => {
@@ -344,7 +362,7 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
     if (isRecording) return "Listening... Tap mic to stop.";
     if (isTranscribing) return "Transcribing...";
     if (isLoading) return "Thinking...";
-    if (isFixing) return `Asking ${avatar?.name} to fix the error...`;
+    if (isFixing) return `${avatar?.name} is debugging the error...`;
     return `Chat with ${avatar?.name || 'developer'}...`
   };
 
