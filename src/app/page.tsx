@@ -7,16 +7,100 @@ import { AVATARS } from '@/lib/constants';
 import AvatarCarousel from '@/components/AvatarCarousel';
 import ChatInterface from '@/components/ChatInterface';
 import UniversalChat from '@/components/UniversalChat';
+import CodeEditor from '@/components/CodeEditor';
+import MobilePreview from '@/components/MobilePreview';
 import { Card, CardContent } from '@/components/ui/card';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { Bot, Code, Smartphone } from 'lucide-react';
 
 export default function Home() {
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(null);
+  const [generatedCode, setGeneratedCode] = useState<string>("");
+  const [previewKey, setPreviewKey] = useState(Date.now());
 
   const handleGoHome = () => {
     setSelectedAvatar(null);
+    setGeneratedCode("");
   };
+
+  const handleCodeGenerated = (code: string) => {
+    // Extract code from markdown
+    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
+    const matches = [...code.matchAll(codeBlockRegex)];
+    const extractedCode = matches.map(match => match[2]).join('\n\n');
+    
+    if(extractedCode) {
+      setGeneratedCode(extractedCode);
+      // Add a delay to allow file system to update before refreshing preview
+      setTimeout(() => {
+        setPreviewKey(Date.now());
+      }, 1000);
+    }
+  };
+
+  const MainContent = () => (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
+      {/* Panel 1: Chat Interface */}
+      <div className="lg:col-span-1 flex flex-col min-h-0">
+        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+          <CardContent className="p-0 h-full">
+            <ChatInterface 
+              key={selectedAvatar?.id} 
+              avatar={selectedAvatar!}
+              onCodeGenerated={handleCodeGenerated}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Panel 2: Code Editor */}
+      <div className="lg:col-span-1 flex flex-col min-h-0">
+         <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+           <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+             <Code className="w-5 h-5" />
+             <h2 className="font-semibold text-base">Code Editor</h2>
+           </div>
+          <CardContent className="p-0 h-full">
+            <CodeEditor code={generatedCode} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Panel 3: Mobile Preview */}
+      <div className="lg:col-span-1 flex flex-col min-h-0">
+        <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+             <Smartphone className="w-5 h-5" />
+             <h2 className="font-semibold text-base">Live Preview</h2>
+           </div>
+          <CardContent className="p-0 h-full">
+            <MobilePreview key={previewKey} />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+
+  const WelcomeContent = () => (
+    <motion.div
+      key="universal-chat"
+      initial={{ opacity: 0, y: 50, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 50, scale: 0.9 }}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      className="flex-grow flex flex-col min-h-0"
+    >
+      <section className="w-full flex-grow flex flex-col min-h-0">
+          <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
+          <CardContent className="p-0 h-full">
+            <UniversalChat />
+          </CardContent>
+        </Card>
+      </section>
+    </motion.div>
+  );
+
 
   return (
     <motion.main 
@@ -26,7 +110,7 @@ export default function Home() {
         "justify-start"
       )}
     >
-      <div className="w-full max-w-7xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0">
+      <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0">
         <motion.div layout>
           <header className="text-center mb-4 cursor-pointer" onClick={handleGoHome}>
             <h1 className="text-4xl md:text-5xl font-bold font-ubuntu tracking-tight text-shine">
@@ -49,38 +133,17 @@ export default function Home() {
         <AnimatePresence mode="wait">
           {selectedAvatar ? (
             <motion.div
-              key="avatar-chat"
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 50, scale: 0.9 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              key="avatar-chat-layout"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.5 }}
               className="flex-grow flex flex-col min-h-0"
             >
-              <section className="w-full flex-grow flex flex-col min-h-0">
-                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
-                  <CardContent className="p-0 h-full">
-                    <ChatInterface key={selectedAvatar?.id} avatar={selectedAvatar} />
-                  </CardContent>
-                </Card>
-              </section>
+              <MainContent />
             </motion.div>
           ) : (
-            <motion.div
-              key="universal-chat"
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 50, scale: 0.9 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="flex-grow flex flex-col min-h-0"
-            >
-              <section className="w-full flex-grow flex flex-col min-h-0">
-                 <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow">
-                  <CardContent className="p-0 h-full">
-                    <UniversalChat />
-                  </CardContent>
-                </Card>
-              </section>
-            </motion.div>
+             <WelcomeContent />
           )}
         </AnimatePresence>
       </div>

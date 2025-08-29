@@ -18,6 +18,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 interface ChatInterfaceProps {
   avatar: Avatar | null;
+  onCodeGenerated?: (code: string) => void;
 }
 
 const locations = [
@@ -43,53 +44,71 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
 
 const renderFormattedText = (text: string): ReactNode[] => {
   const elements: ReactNode[] = [];
-  const boldRegex = /(\*\*|\*)(.*?)\1/g;
-  const paragraphs = text.split('\n');
+  const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
+  let lastIndex = 0;
 
-  paragraphs.forEach((paragraph, pIndex) => {
-    let lastIndex = 0;
-    const paragraphElements: ReactNode[] = [];
-    let match;
+  const processSegment = (segment: string, isCode: boolean, lang: string = '') => {
+    if (isCode) {
+      elements.push(<pre key={lastIndex} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{segment}</code></pre>);
+    } else {
+        const boldRegex = /(\*\*|\*)(.*?)\1/g;
+        const paragraphs = segment.split('\n');
 
-    while ((match = boldRegex.exec(paragraph)) !== null) {
+        paragraphs.forEach((paragraph, pIndex) => {
+            let pLastIndex = 0;
+            const paragraphElements: ReactNode[] = [];
+            let match;
+
+            while ((match = boldRegex.exec(paragraph)) !== null) {
+            if (match.index > pLastIndex) {
+                paragraphElements.push(paragraph.substring(pLastIndex, match.index));
+            }
+            paragraphElements.push(<strong key={`${pIndex}-${pLastIndex}`}>{match[2]}</strong>);
+            pLastIndex = boldRegex.lastIndex;
+            }
+
+            if (pLastIndex < paragraph.length) {
+            paragraphElements.push(paragraph.substring(pLastIndex));
+            }
+            
+            elements.push(
+            <p className="my-1" key={`${lastIndex}-${pIndex}`}>
+                {paragraphElements}
+            </p>
+            );
+        });
+    }
+  }
+
+  let match;
+  while ((match = codeBlockRegex.exec(text)) !== null) {
       if (match.index > lastIndex) {
-        paragraphElements.push(paragraph.substring(lastIndex, match.index));
+          processSegment(text.substring(lastIndex, match.index), false);
       }
-      paragraphElements.push(<strong key={`${pIndex}-${lastIndex}`}>{match[2]}</strong>);
-      lastIndex = boldRegex.lastIndex;
-    }
+      processSegment(match[2], true, match[1]);
+      lastIndex = codeBlockRegex.lastIndex;
+  }
 
-    if (lastIndex < paragraph.length) {
-      paragraphElements.push(paragraph.substring(lastIndex));
-    }
-    
-    elements.push(
-      <span key={pIndex}>
-        {paragraphElements}
-        {pIndex < paragraphs.length - 1 && <br />}
-      </span>
-    );
-  });
+  if (lastIndex < text.length) {
+      processSegment(text.substring(lastIndex), false);
+  }
   
   return elements;
 };
 
-export default function ChatInterface({ avatar }: ChatInterfaceProps) {
+export default function ChatInterface({ avatar, onCodeGenerated }: ChatInterfaceProps) {
   const { toast } = useToast();
-  const localStorageKey = avatar ? `chat-history-${avatar.id}` : '';
+  const localStorageKey = avatar ? `chat-history-${avatar.id}` : 'chat-history-fallback';
   
   const [messages, setMessages] = useLocalStorage<Message[]>(localStorageKey, []);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [location, setLocation] = useState('');
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   
-  // Refs for recorder state
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -124,6 +143,9 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         timestamp: Date.now(),
       };
       setMessages(prevMessages => [...prevMessages, avatarMessage]);
+      if (onCodeGenerated) {
+        onCodeGenerated(response.response);
+      }
       
     } catch (error) {
       console.error('Error generating avatar response:', error);
@@ -136,7 +158,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [avatar, messages, setMessages, toast]);
+  }, [avatar, messages, setMessages, toast, onCodeGenerated]);
 
   const handleStopRecording = useCallback(() => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
@@ -172,6 +194,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
         recorder.onstop = async () => {
             if (audioChunksRef.current.length === 0) {
                 console.warn("No audio recorded.");
+                setIsTranscribing(false);
                 return;
             }
             
@@ -179,8 +202,8 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
             audioChunksRef.current = [];
 
-            if (audioBlob.size === 0) {
-              console.warn("Recorded audio is empty.");
+            if (audioBlob.size < 100) { // Simple check for empty audio
+              console.warn("Recorded audio is too small or empty.");
               setIsTranscribing(false);
               return;
             }
@@ -189,6 +212,10 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
             reader.readAsDataURL(audioBlob);
             reader.onloadend = async () => {
                 const base64Audio = reader.result as string;
+                if (!base64Audio) {
+                    setIsTranscribing(false);
+                    return;
+                }
                 try {
                     const { text } = await transcribeAudio({ audioDataUri: base64Audio });
                     if (text && text.trim()) {
@@ -335,7 +362,7 @@ export default function ChatInterface({ avatar }: ChatInterfaceProps) {
                           : 'text-card-foreground w-full'
                       )}
                     >
-                      <p className="whitespace-pre-wrap break-words leading-relaxed text-justify">{renderFormattedText(message.text)}</p>
+                      <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
                     </div>
                     {message.sender === 'user' && (
                       <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
