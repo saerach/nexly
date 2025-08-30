@@ -46,7 +46,7 @@ const renderFormattedText = (text: string): ReactNode => {
                 if (isCode) {
                     return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part}</code></pre>;
                 } else {
-                    return <div key={index} className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap break-words">{part}</div>;
+                    return <div key={index} className="whitespace-pre-wrap break-words">{part}</div>;
                 }
             })}
         </div>
@@ -232,11 +232,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                 })}
               >
                   {message.sender === 'avatar' && message.avatar ? (
-                    <div
-                      className={cn(
-                        'p-3 shadow-sm rounded-lg max-w-[85%] bg-card text-card-foreground rounded-tl-sm'
-                      )}
-                    >
+                     <div className="p-3 shadow-sm rounded-lg max-w-[85%] bg-card text-card-foreground rounded-tl-sm">
                       <div className="flex items-center gap-3 mb-2">
                          <UIAvatar className="h-8 w-8 flex-shrink-0 border-2 border-primary/20">
                           <AvatarImage src={message.avatar?.image} alt={message.avatar?.name} data-ai-hint={message.avatar?.dataAiHint} />
@@ -256,7 +252,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                           'p-3 shadow-sm rounded-lg max-w-[85%] bg-secondary text-secondary-foreground rounded-tr-sm'
                         )}
                       >
-                         {renderFormattedText(message.text)}
+                         <div className="whitespace-pre-wrap break-words">{message.text}</div>
                       </div>
                        <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
                         <AvatarFallback><User size={18} /></AvatarFallback>
@@ -304,3 +300,5 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
     </div>
   );
 }
+
+    
