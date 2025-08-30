@@ -14,7 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Code, Smartphone, Users, User, Bot, Globe } from 'lucide-react';
+import { Code, Smartphone, Users, User, Bot, Globe, Home, ArrowLeft, ArrowRight } from 'lucide-react';
 import { summarizeChatHistory } from '@/ai/flows/summarize-chat-history';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
@@ -51,15 +51,6 @@ const MobileWorkstation = () => {
     setSelectedAvatar(AVATARS.find(a => a.id === 'debugger-dan') || null);
     setIsFixing(true);
   }, []);
-
-  const handleGoHome = () => {
-    setAppState('consulting');
-    setProjectSummary(null);
-    setErrorToFix(null);
-    setIsFixing(false);
-    setGeneratedCode("");
-    setBuildingMode('team');
-  };
 
   const handleCodeGenerated = useCallback((code: string) => {
     const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
@@ -241,15 +232,13 @@ const MobileWorkstation = () => {
 
   return (
     <div className="h-full flex flex-col">
-       <motion.div layout>
-          <header className="text-center mb-4 cursor-pointer flex flex-col items-center" onClick={handleGoHome}>
+       <motion.div layout className="text-center mb-4">
             <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
-              MATE app studio
+              Mobile App Builder
             </h1>
             <p className="text-muted-foreground mt-1 text-lg font-body">
-              Building Mobile Apps
+              Your dedicated AI team for building mobile applications.
             </p>
-          </header>
         </motion.div>
         
         <AnimatePresence mode="wait">
@@ -287,7 +276,39 @@ const WebWorkstation = () => {
   )
 }
 
-export default function Home() {
+const Homepage = () => {
+  return (
+    <div className="h-full flex flex-col items-center justify-center text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="flex flex-col items-center"
+      >
+        <h1 className="text-5xl md:text-7xl font-black font-headline tracking-tight text-glow">
+          MATE App Studio
+        </h1>
+        <p className="text-muted-foreground mt-2 text-xl font-body max-w-2xl">
+         The all-in-one platform where your ideas for mobile and web applications come to life, powered by a collaborative team of AI developers.
+        </p>
+        <div className="flex items-center gap-8 mt-8 text-muted-foreground">
+            <div className="flex items-center gap-2">
+                <ArrowLeft className="w-6 h-6" />
+                <span>Web App Builder</span>
+            </div>
+             <Home className="w-8 h-8 text-foreground" />
+             <div className="flex items-center gap-2">
+                <span>Mobile App Builder</span>
+                <ArrowRight className="w-6 h-6" />
+            </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+
+export default function AppStudioPage() {
   return (
     <main
       className={cn(
@@ -313,13 +334,21 @@ export default function Home() {
       </div>
 
        <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">
-        <Carousel className="w-full h-full">
+        <Carousel 
+          className="w-full h-full"
+          opts={{
+            startIndex: 1,
+          }}
+        >
           <CarouselContent className="h-full">
             <CarouselItem className="h-full">
-              <MobileWorkstation />
+              <WebWorkstation />
             </CarouselItem>
             <CarouselItem className="h-full">
-              <WebWorkstation />
+              <Homepage />
+            </CarouselItem>
+            <CarouselItem className="h-full">
+              <MobileWorkstation />
             </CarouselItem>
           </CarouselContent>
           <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20" />
@@ -333,3 +362,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
