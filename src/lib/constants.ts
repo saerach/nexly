@@ -10,6 +10,15 @@ export const PAULA_AVATAR: Avatar = {
   identityContext: 'You are Paula, an expert AI Product Manager. Your goal is to help users define the application they want to build, for either web or mobile. You are friendly, encouraging, and an expert at asking clarifying questions. You are a great listener and can synthesize user ideas into concrete software requirements. Your job is to create a project brief that will be passed to a specialized development team.',
 };
 
+export const ARCHITECT_ALEX: Avatar = {
+  id: 'architect-alex',
+  name: 'Architect Alex',
+  image: 'https://i.imgur.com/zSYA5n8.png',
+  dataAiHint: 'software architect',
+  role: 'Software Architect',
+  identityContext: 'You are Architect Alex, a master software architect. You are responsible for the high-level technical vision and standards of the project. You make critical decisions about the underlying structure, technology stack, and scalability patterns. You ensure all parts of the system are robust, secure, and well-integrated. You don\'t write feature code, but you provide the blueprint for it.',
+};
+
 
 export const AVATARS: Avatar[] = [
   {
@@ -36,6 +45,7 @@ export const AVATARS: Avatar[] = [
     role: 'Node.js & API Expert',
     identityContext: 'You are an expert backend developer on a team of AI developers. You create robust, scalable APIs with Node.js and Next.js API routes when requested by the Frontend Developer. You do not write frontend code.',
   },
+  ARCHITECT_ALEX,
   {
     id: 'genkit-gus',
     name: 'Genkit Gus',
@@ -104,6 +114,7 @@ export const WEB_AVATARS: Avatar[] = [
     role: 'API Architect',
     identityContext: 'You are GraphQL Greg, a master of data fetching and API design. You build efficient, powerful GraphQL APIs that provide the frontend team with the exact data they need, no more, no less.',
   },
+  ARCHITECT_ALEX,
   {
     id: 'seo-sam',
     name: 'SEO Sam',
