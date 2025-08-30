@@ -103,3 +103,5 @@ export const WEB_AVATARS: Avatar[] = [
     identityContext: 'You are SEO Sam. You are obsessed with performance and search engine optimization. You analyze the web app, suggest improvements for load times, and ensure the site structure is perfect for ranking high on search engines.',
   },
 ];
+
+    

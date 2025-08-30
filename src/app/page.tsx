@@ -7,6 +7,7 @@ import { AVATARS } from '@/lib/constants';
 import UniversalChat from '@/components/UniversalChat';
 import CodeEditor from '@/components/CodeEditor';
 import MobilePreview from '@/components/MobilePreview';
+import WebPreview from '@/components/WebPreview';
 import TeamChat from '@/components/TeamChat';
 import ChatInterface from '@/components/ChatInterface';
 import AvatarCarousel from '@/components/AvatarCarousel';
@@ -234,10 +235,10 @@ const MobileWorkstation = () => {
     <div className="h-full flex flex-col">
        <motion.div layout className="text-center mb-4">
             <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
-              Mobile App Builder
+              MATE app studio
             </h1>
             <p className="text-muted-foreground mt-1 text-lg font-body">
-              Your dedicated AI team for building mobile applications.
+              Building Mobile Apps
             </p>
         </motion.div>
         
@@ -253,28 +254,61 @@ const MobileWorkstation = () => {
 }
 
 const WebWorkstation = () => {
-  return (
-    <div className="h-full flex flex-col items-center justify-center text-center">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-col items-center"
-      >
-        <Globe className="w-24 h-24 text-primary mb-4" />
-        <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
-          Website & Web App Builder
-        </h1>
-        <p className="text-muted-foreground mt-2 text-xl font-body">
-          The powerful new workstation for creating stunning web experiences.
-        </p>
-        <p className="text-accent mt-4 text-2xl font-bold font-headline animate-pulse">
-            Coming Soon!
-        </p>
-      </motion.div>
-    </div>
-  )
-}
+    const [generatedCode, setGeneratedCode] = useState<string>("");
+    const [previewKey, setPreviewKey] = useState(Date.now());
+  
+    return (
+        <div className="h-full flex flex-col">
+             <motion.div layout className="text-center mb-4">
+                <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
+                    Website & Web App Builder
+                </h1>
+                <p className="text-muted-foreground mt-1 text-lg font-body">
+                    The powerful new workstation for creating stunning web experiences.
+                </p>
+            </motion.div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 flex-grow min-h-0">
+                {/* Left (wide) column for Web Preview */}
+                <div className="lg:col-span-3 flex flex-col min-h-0">
+                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+                        <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+                            <Globe className="w-5 h-5" />
+                            <h2 className="font-semibold text-base font-headline">Web Preview</h2>
+                        </div>
+                        <CardContent className="p-0 flex-grow">
+                             <WebPreview iframeKey={previewKey} code={generatedCode} />
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {/* Right (narrow) column for Chat and Code */}
+                <div className="lg:col-span-2 flex flex-col min-h-0 gap-4">
+                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+                        <CardContent className="p-0 h-full">
+                            {/* Placeholder for Web Team Chat */}
+                             <div className="flex flex-col items-center justify-center h-full text-center p-8">
+                                <Users className="w-16 h-16 text-muted-foreground mb-4" />
+                                <h2 className="text-2xl font-semibold">Web Team Chat</h2>
+                                <p className="text-muted-foreground mt-2">Coming Soon!</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+                        <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+                            <Code className="w-5 h-5" />
+                            <h2 className="font-semibold text-base font-headline">Code Editor</h2>
+                        </div>
+                        <CardContent className="p-0 h-full">
+                            <CodeEditor code={generatedCode} />
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 
 const Homepage = () => {
   return (
@@ -362,5 +396,7 @@ export default function AppStudioPage() {
     </main>
   );
 }
+
+    
 
     
