@@ -262,7 +262,7 @@ const WebWorkstation = () => {
         <div className="h-full flex flex-col">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
                 <div className="lg:col-span-2 flex flex-col min-h-0">
-                    <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm">
+                    <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
                         <CardContent className="p-0 flex-grow h-full">
                             <WebPreview iframeKey={previewKey} code={generatedCode} onRefresh={() => setPreviewKey(Date.now())}/>
                         </CardContent>
@@ -383,8 +383,8 @@ export default function AppStudioPage() {
               <MobileWorkstation />
             </CarouselItem>
           </CarouselContent>
-          <CarouselPrevious className="absolute left-1/4 bottom-8 z-20" />
-          <CarouselNext className="absolute right-1/4 bottom-8 z-20" />
+          <CarouselPrevious className="absolute left-1/4 bottom-4 z-20" />
+          <CarouselNext className="absolute right-1/4 bottom-4 z-20" />
         </Carousel>
       </div>
 
