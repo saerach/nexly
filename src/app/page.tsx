@@ -276,9 +276,9 @@ const WebWorkstation = () => {
                 </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 flex-grow min-h-0">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
                 {/* Left (wide) column for Web Preview */}
-                <div className="lg:col-span-3 flex flex-col min-h-0">
+                <div className="lg:col-span-2 flex flex-col min-h-0">
                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                         <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
                             <Globe className="w-5 h-5" />
@@ -291,7 +291,7 @@ const WebWorkstation = () => {
                 </div>
 
                 {/* Right (narrow) column for Chat and Code */}
-                <div className="lg:col-span-2 flex flex-col min-h-0 gap-4">
+                <div className="lg:col-span-1 flex flex-col min-h-0 gap-4">
                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                         <CardContent className="p-0 h-full">
                             <TeamChat

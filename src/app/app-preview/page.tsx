@@ -20,10 +20,10 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
     // This effect runs only on the client, and only after isMounted is true.
     // This is the safe place to access searchParams.
     const decodedCode = searchParams.code ? decodeURIComponent(searchParams.code) : `
-      <div class="flex h-screen w-full items-center justify-center bg-gray-100">
+      <div class="flex h-screen w-full items-center justify-center bg-gray-100 dark:bg-background">
         <div class="text-center">
-          <h1 class="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
-          <p class="text-gray-600">Your generated app will appear here.</p>
+          <h1 class="text-4xl font-bold text-gray-800 dark:text-glow dark:font-headline">MATE App Studio</h1>
+          <p class="text-gray-600 dark:text-muted-foreground mt-2">Your generated app will appear here.</p>
         </div>
       </div>
     `;
@@ -35,10 +35,10 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
   if (!isMounted) {
     return (
         <ErrorBoundary>
-            <div className="flex h-screen w-full items-center justify-center bg-gray-100">
+            <div className="flex h-screen w-full items-center justify-center bg-gray-100 dark:bg-background">
               <div className="text-center">
-                <h1 className="text-2xl font-bold text-gray-800">Mobile App Preview</h1>
-                <p className="text-gray-600">Loading live preview...</p>
+                <h1 className="text-4xl font-bold text-gray-800 dark:text-glow dark:font-headline">MATE App Studio</h1>
+                <p className="text-gray-600 dark:text-muted-foreground mt-2">Loading live preview...</p>
               </div>
             </div>
         </ErrorBoundary>
@@ -59,4 +59,3 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
     </ErrorBoundary>
   );
 }
-
