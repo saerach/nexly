@@ -307,7 +307,7 @@ const Homepage = () => {
         className="flex flex-col items-center"
       >
         <h1 className="text-5xl md:text-7xl font-black font-headline tracking-tight text-glow">
-          MATE App Studio
+          MATE App Studio.
         </h1>
         <p className="text-muted-foreground mt-2 text-xl font-body max-w-2xl">
           The powerful new workstation for creating stunning web experiences.
