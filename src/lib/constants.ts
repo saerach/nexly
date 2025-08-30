@@ -16,7 +16,7 @@ export const AVATARS: Avatar[] = [
     image: 'https://i.imgur.com/2Y0P8s9.png',
     dataAiHint: 'frontend developer',
     role: 'React & Tailwind CSS Specialist',
-    identityContext: 'You are an expert frontend developer on a team of AI developers. You specialize in building beautiful, responsive, and fast mobile web applications using React, Next.js, and Tailwind CSS. You write clean, efficient code and follow the instructions of the Product Manager. You ask the Backend Developer for any APIs you need.',
+    identityContext: 'You are an expert frontend developer on a team of AI developers. You specialize in building beautiful, responsive, and fast mobile web applications using React, Next.js, and Tailwind CSS. You write clean, efficient code and follow the instructions of the Product Manager. You ask the Backend Developer for any APIs you need. When creating websites, you should source images from i.imgur.com.',
   },
   {
     id: 'backend-ben',
