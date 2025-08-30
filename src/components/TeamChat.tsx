@@ -254,33 +254,38 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                   'items-start': message.sender === 'avatar',
                 })}
               >
-                <div className={cn('flex items-start gap-3', message.sender === 'user' ? 'justify-end' : '')}>
-                  {message.sender === 'avatar' && (
-                    <UIAvatar className="h-8 w-8 flex-shrink-0 border-2 border-primary/20">
-                      <AvatarImage src={message.avatar?.image} alt={message.avatar?.name} data-ai-hint={message.avatar?.dataAiHint} />
-                      <AvatarFallback>{message.avatar?.name.charAt(0)}</AvatarFallback>
-                    </UIAvatar>
+                  {message.sender === 'avatar' && message.avatar ? (
+                    <div
+                      className={cn(
+                        'p-3 shadow-sm rounded-lg max-w-[85%] bg-card text-card-foreground rounded-tl-sm'
+                      )}
+                    >
+                      <div className="flex items-center gap-3 mb-2">
+                         <UIAvatar className="h-8 w-8 flex-shrink-0 border-2 border-primary/20">
+                          <AvatarImage src={message.avatar?.image} alt={message.avatar?.name} data-ai-hint={message.avatar?.dataAiHint} />
+                          <AvatarFallback>{message.avatar?.name.charAt(0)}</AvatarFallback>
+                        </UIAvatar>
+                        <div>
+                          <p className="font-bold text-sm text-primary">{message.avatar?.name}</p>
+                          <p className="text-xs text-muted-foreground">{message.avatar?.role}</p>
+                        </div>
+                      </div>
+                      <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-3 justify-end w-full">
+                       <div
+                        className={cn(
+                          'p-3 shadow-sm rounded-lg max-w-[85%] bg-secondary text-secondary-foreground rounded-tr-sm'
+                        )}
+                      >
+                         <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
+                      </div>
+                       <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
+                        <AvatarFallback><User size={18} /></AvatarFallback>
+                      </UIAvatar>
+                    </div>
                   )}
-                  <div
-                    className={cn(
-                      'p-3 shadow-sm rounded-lg max-w-[85%]',
-                      message.sender === 'user'
-                        ? 'bg-secondary text-secondary-foreground rounded-tr-sm'
-                        : 'bg-card text-card-foreground rounded-tl-sm'
-                    )}
-                  >
-                    {message.sender === 'avatar' && (
-                       <p className="font-bold text-xs mb-1 text-primary">{message.avatar?.name}</p>
-                    )}
-                    <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
-                  </div>
-
-                  {message.sender === 'user' && (
-                    <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
-                      <AvatarFallback><User size={18} /></AvatarFallback>
-                    </UIAvatar>
-                  )}
-                </div>
               </motion.div>
             ))}
           </AnimatePresence>
@@ -288,7 +293,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="flex items-center gap-2 text-muted-foreground text-sm pl-11"
+              className="flex items-center gap-2 text-muted-foreground text-sm pl-4"
             >
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>AI team is thinking...</span>
