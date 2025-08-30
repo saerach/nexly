@@ -166,7 +166,7 @@ const MobileWorkstation = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
           <div className="lg:col-span-1 flex flex-col min-h-0">
             {buildingMode === 'team' ? (
-              <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+              <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
                 <CardContent className="p-0 h-full">
                   <TeamChat
                     projectManager={AVATARS.find(a => a.id === 'pm-nexly')!}
@@ -180,13 +180,13 @@ const MobileWorkstation = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="flex flex-col gap-4 h-full">
+              <div className="flex flex-col gap-4 h-full min-h-0">
                 <AvatarCarousel
                   avatars={AVATARS.filter(a => a.id !== 'pm-nexly')}
                   selectedAvatar={selectedAvatar}
                   onSelectAvatar={setSelectedAvatar}
                 />
-                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
                   <CardContent className="p-0 h-full">
                     <ChatInterface
                       avatar={selectedAvatar}
@@ -201,18 +201,18 @@ const MobileWorkstation = () => {
             )}
           </div>
           <div className="lg:col-span-1 flex flex-col min-h-0">
-            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm flex flex-col min-h-0">
               <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
                 <Code className="w-5 h-5" />
                 <h2 className="font-semibold text-base font-headline">Code Editor</h2>
               </div>
-              <CardContent className="p-0 h-full">
+              <CardContent className="p-0 h-full flex-grow">
                 <CodeEditor code={generatedCode} />
               </CardContent>
             </Card>
           </div>
           <div className="lg:col-span-1 flex flex-col min-h-0">
-            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm">
+            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
               <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
                 <Smartphone className="w-5 h-5" />
                 <h2 className="font-semibold text-base font-headline">Live Preview</h2>
@@ -289,12 +289,12 @@ const WebWorkstation = () => {
                           <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code</TabsTrigger>
                           <TabsTrigger value="terminal"><TerminalIcon className="w-4 h-4 mr-2" /> Terminal</TabsTrigger>
                         </TabsList>
-                        <TabsContent value="code" className="flex-grow m-0">
+                        <TabsContent value="code" className="flex-grow m-0 min-h-0">
                            <CardContent className="p-0 h-full">
                               <CodeEditor code={generatedCode} />
                            </CardContent>
                         </TabsContent>
-                        <TabsContent value="terminal" className="flex-grow m-0">
+                        <TabsContent value="terminal" className="flex-grow m-0 min-h-0">
                           <CardContent className="p-0 h-full">
                             <Terminal />
                           </CardContent>
@@ -394,3 +394,4 @@ export default function AppStudioPage() {
     </main>
   );
 }
+
