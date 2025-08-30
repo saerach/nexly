@@ -92,7 +92,7 @@ export default function TeamChat({ projectSummary, onCodeGenerated, errorToFix, 
     const text = lastMessage.text.toLowerCase();
     const lastSpeaker = lastMessage.avatar;
 
-    if (lastSpeaker?.id === 'pm-paula') {
+    if (lastSpeaker?.id === 'pm-nexly') {
       return AVATARS.find(a => a.id === 'frontend-fiona')!;
     }
     if (text.includes('```')) { // Code was just generated
@@ -183,11 +183,11 @@ export default function TeamChat({ projectSummary, onCodeGenerated, errorToFix, 
         runConversation([kickoffMsg]);
         onFixHandled();
     } else if (projectSummary) {
-      const pmPaula = AVATARS.find(a => a.id === 'pm-paula')!;
+      const pmNexly = AVATARS.find(a => a.id === 'pm-nexly')!;
       const kickoffMsg: Message = {
         id: `system-${Date.now()}`,
         sender: 'avatar',
-        avatar: pmPaula,
+        avatar: pmNexly,
         text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\nFiona, please start us off by generating the initial HTML and CSS for the main page based on this brief.`,
         timestamp: Date.now(),
       };

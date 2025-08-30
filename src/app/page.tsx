@@ -185,7 +185,7 @@ export default function Home() {
              ) : (
                 <div className="flex flex-col gap-4 h-full">
                     <AvatarCarousel
-                        avatars={AVATARS.filter(a => a.id !== 'pm-paula')}
+                        avatars={AVATARS.filter(a => a.id !== 'pm-nexly')}
                         selectedAvatar={selectedAvatar}
                         onSelectAvatar={setSelectedAvatar}
                     />
@@ -228,7 +228,7 @@ export default function Home() {
                       </motion.div>
                     )}
                 </div>
-              <CardContent className="p-0 flex-grow">
+              <CardContent className="p-0 flex-grow flex flex-col">
                 <MobilePreview iframeKey={previewKey} code={generatedCode} />
               </CardContent>
             </Card>
@@ -246,21 +246,21 @@ export default function Home() {
         "bg-gradient-to-br from-purple-900/40 via-background to-background relative overflow-hidden"
       )}
     >
-      <div className="absolute inset-0 z-0">
-        <div className="absolute bottom-0 left-[-20%] right-0 top-[-10%] h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle_farthest-side,hsl(var(--primary)/0.15),rgba(255,255,255,0))]"></div>
-        <div className="absolute bottom-0 right-[-20%] top-[-10%] h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle_farthest-side,hsl(var(--accent)/0.15),rgba(255,255,255,0))]"></div>
-        <div className="meteor-container">
-          <span className="meteor"></span>
-          <span className="meteor" style={{ top: '20%', left: '80%', animationDelay: '0.2s' }}></span>
-          <span className="meteor" style={{ top: '60%', left: '90%', animationDelay: '0.8s' }}></span>
-          <span className="meteor" style={{ top: '10%', left: '30%', animationDelay: '1.5s' }}></span>
-          <span className="meteor" style={{ top: '90%', left: '50%', animationDelay: '2.2s' }}></span>
-          <span className="meteor" style={{ top: '5%', left: '5%', animationDelay: '0.5s' }}></span>
-          <span className="meteor" style={{ top: '85%', left: '15%', animationDelay: '1.2s' }}></span>
-          <span className="meteor" style={{ top: '50%', left: '60%', animationDelay: '2.8s' }}></span>
-          <span className="meteor" style={{ top: '30%', left: '70%', animationDelay: '3.5s' }}></span>
-          <span className="meteor" style={{ top: '70%', left: '25%', animationDelay: '4.1s' }}></span>
-        </div>
+      <div className="meteor-container">
+        <span className="meteor"></span>
+        <span className="meteor" style={{ top: '20%', left: '80%', animationDelay: '0.2s' }}></span>
+        <span className="meteor" style={{ top: '60%', left: '90%', animationDelay: '0.8s' }}></span>
+        <span className="meteor" style={{ top: '10%', left: '30%', animationDelay: '1.5s' }}></span>
+        <span className="meteor" style={{ top: '90%', left: '50%', animationDelay: '2.2s' }}></span>
+        <span className="meteor" style={{ top: '5%', left: '5%', animationDelay: '0.5s' }}></span>
+        <span className="meteor" style={{ top: '85%', left: '15%', animationDelay: '1.2s' }}></span>
+        <span className="meteor" style={{ top: '50%', left: '60%', animationDelay: '2.8s' }}></span>
+        <span className="meteor" style={{ top: '30%', left: '70%', animationDelay: '3.5s' }}></span>
+        <span className="meteor" style={{ top: '70%', left: '25%', animationDelay: '4.1s' }}></span>
+        <span className="meteor" style={{ top: '15%', left: '45%', animationDelay: '0.6s' }}></span>
+        <span className="meteor" style={{ top: '55%', left: '10%', animationDelay: '1.8s' }}></span>
+        <span className="meteor" style={{ top: '80%', left: '80%', animationDelay: '3.1s' }}></span>
+        <span className="meteor" style={{ top: '5%', left: '95%', animationDelay: '2.5s' }}></span>
       </div>
 
       <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">

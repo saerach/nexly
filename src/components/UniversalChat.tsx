@@ -293,13 +293,13 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
                <div className="animated-rainbow-border mb-4">
                 <Image 
                     src="https://i.imgur.com/bOdiL5g.png" 
-                    alt="PM Paula" 
+                    alt="Nexly" 
                     width={100} 
                     height={100} 
                     className="rounded-full bg-background p-1" 
                     data-ai-hint="product manager" />
                </div>
-              <h2 className="text-xl font-headline font-bold text-foreground mb-1">Welcome! I'm Paula.</h2>
+              <h2 className="text-xl font-headline font-bold text-foreground mb-1">Welcome! I'm Nexly.</h2>
               <p className="mt-2 max-w-md font-body">
                 Describe the mobile app you want to build, or upload a wireframe, and I'll help you get started.
               </p>
@@ -345,7 +345,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
 
               {message.sender === 'avatar' && (
                    <div className="flex items-start gap-3">
-                     <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={32} height={32} className="rounded-full" />
+                     <Image src="https://i.imgur.com/bOdiL5g.png" alt="Nexly" width={32} height={32} className="rounded-full" />
                       <div
                           dir="auto"
                           className='text-card-foreground w-full bg-card p-3 rounded-lg'
@@ -377,7 +377,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="flex items-start gap-3">
-              <Image src="https://i.imgur.com/bOdiL5g.png" alt="PM Paula" width={32} height={32} className="rounded-full" />
+              <Image src="https://i.imgur.com/bOdiL5g.png" alt="Nexly" width={32} height={32} className="rounded-full" />
               <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                   <Loader2 className="h-5 w-5 animate-spin text-primary"/>
               </div>

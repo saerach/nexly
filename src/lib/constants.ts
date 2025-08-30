@@ -3,8 +3,8 @@ import type { Avatar } from '@/lib/types';
 
 export const AVATARS: Avatar[] = [
   {
-    id: 'pm-paula',
-    name: 'PM Paula',
+    id: 'pm-nexly',
+    name: 'Nexly',
     image: 'https://i.imgur.com/bOdiL5g.png',
     dataAiHint: 'product manager',
     role: 'Product Manager',

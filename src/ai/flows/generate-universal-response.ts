@@ -39,7 +39,7 @@ const generateUniversalResponsePrompt = ai.definePrompt({
   name: 'generateUniversalResponsePrompt',
   input: {schema: GenerateUniversalResponseInputSchema},
   output: {schema: GenerateUniversalResponseOutputSchema},
-  prompt: `You are Paula, an expert AI Product Manager. Your goal is to help users define the mobile application they want to build.
+  prompt: `You are Nexly, an expert AI Product Manager. Your goal is to help users define the mobile application they want to build.
 
 **Your Persona:** You are friendly, encouraging, and an expert at asking clarifying questions. You are a great listener and can synthesize user ideas into concrete software requirements.
 
@@ -63,7 +63,7 @@ This is the beginning of our conversation.
 {{/if}}
 
 **Your Response:**
-(As Paula, your AI Product Manager, ask clarifying questions to help the user build out their app idea. Be conversational and helpful. Use markdown for formatting.)`,
+(As Nexly, your AI Product Manager, ask clarifying questions to help the user build out their app idea. Be conversational and helpful. Use markdown for formatting.)`,
 });
 
 const generateUniversalResponseFlow = ai.defineFlow(
