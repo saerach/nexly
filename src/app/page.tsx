@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Avatar } from '@/lib/types';
-import { AVATARS, WEB_AVATARS } from '@/lib/constants';
+import { AVATARS, WEB_AVATARS, PAULA_AVATAR } from '@/lib/constants';
 import UniversalChat from '@/components/UniversalChat';
 import CodeEditor from '@/components/CodeEditor';
 import MobilePreview from '@/components/MobilePreview';
@@ -17,22 +17,17 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Code, Smartphone, Users, User, Bot, Globe, Home, ArrowLeft, ArrowRight, Terminal as TerminalIcon } from 'lucide-react';
 import { summarizeChatHistory } from '@/ai/flows/summarize-chat-history';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import Terminal from '@/components/Terminal';
 
-type AppState = 'consulting' | 'building';
+type AppState = 'consulting' | 'choice' | 'building_mobile' | 'building_web';
 type BuildingMode = 'team' | 'individual';
 
-const MobileWorkstation = () => {
-  const [appState, setAppState] = useState<AppState>('consulting');
+const MobileWorkstation = ({ projectSummary, onBack }: { projectSummary: string | null, onBack: () => void }) => {
   const [buildingMode, setBuildingMode] = useState<BuildingMode>('team');
   const [selectedAvatar, setSelectedAvatar] = useState<Avatar | null>(AVATARS.find(a => a.id === 'frontend-fiona') || null);
   const [generatedCode, setGeneratedCode] = useState<string>("");
   const [previewKey, setPreviewKey] = useState(Date.now());
-  const [hasConsulted, setHasConsulted] = useState(false);
-  const [projectSummary, setProjectSummary] = useState<string | null>(null);
-  const [isSummarizing, setIsSummarizing] = useState(false);
   const [errorToFix, setErrorToFix] = useState<string | null>(null);
   const [isFixing, setIsFixing] = useState(false);
 
@@ -85,31 +80,193 @@ const MobileWorkstation = () => {
     }
   }, [isFixing]);
 
+  return (
+    <motion.div
+      key="building-content-mobile"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.5 }}
+      className="flex-grow flex flex-col min-h-0 gap-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Button onClick={onBack} variant="outline">
+          <ArrowLeft className="w-4 h-4 mr-2" /> Back
+        </Button>
+        <div className="flex items-center justify-center gap-2">
+           <Button onClick={() => setBuildingMode('team')} variant={buildingMode === 'team' ? 'default' : 'outline'}>
+            <Users className="w-4 h-4 mr-2" /> Team Mode
+          </Button>
+          <Button onClick={() => setBuildingMode('individual')} variant={buildingMode === 'individual' ? 'default' : 'outline'}>
+            <User className="w-4 h-4 mr-2" /> Solo Mode
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
+        <div className="lg:col-span-1 flex flex-col min-h-0">
+          {buildingMode === 'team' ? (
+            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
+              <CardContent className="p-0 h-full">
+                <TeamChat
+                  projectManager={AVATARS.find(a => a.id === 'pm-nexly')!}
+                  team={AVATARS}
+                  projectSummary={projectSummary}
+                  onCodeGenerated={handleCodeGenerated}
+                  errorToFix={errorToFix}
+                  isFixing={isFixing}
+                  onFixHandled={() => { setErrorToFix(null); setIsFixing(false); }}
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="flex flex-col gap-4 h-full min-h-0">
+              <AvatarCarousel
+                avatars={AVATARS.filter(a => a.id !== 'pm-nexly')}
+                selectedAvatar={selectedAvatar}
+                onSelectAvatar={setSelectedAvatar}
+              />
+              <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
+                <CardContent className="p-0 h-full">
+                  <ChatInterface
+                    avatar={selectedAvatar}
+                    projectSummary={projectSummary}
+                    onCodeGenerated={handleCodeGenerated}
+                    errorToFix={errorToFix}
+                    isFixing={isFixing}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+        <div className="lg:col-span-1 flex flex-col min-h-0">
+          <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm flex flex-col min-h-0">
+            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+              <Code className="w-5 h-5" />
+              <h2 className="font-semibold text-base font-headline">Code Editor</h2>
+            </div>
+            <CardContent className="p-0 h-full flex-grow">
+              <CodeEditor code={generatedCode} />
+            </CardContent>
+          </Card>
+        </div>
+        <div className="lg:col-span-1 flex flex-col min-h-0">
+          <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
+              <Smartphone className="w-5 h-5" />
+              <h2 className="font-semibold text-base font-headline">Live Preview</h2>
+              {errorToFix && (
+                <motion.div initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }}>
+                  <Button variant="destructive" size="sm" onClick={handleFixError}>
+                    <Bot className="w-4 h-4 mr-2" />
+                    Ask Dan to Fix This
+                  </Button>
+                </motion.div>
+              )}
+            </div>
+            <CardContent className="p-0 flex-grow flex flex-col">
+              <MobilePreview iframeKey={previewKey} code={generatedCode} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+
+const WebWorkstation = ({ projectSummary, onBack }: { projectSummary: string | null, onBack: () => void }) => {
+    const [generatedCode, setGeneratedCode] = useState<string>("");
+    const [previewKey, setPreviewKey] = useState(Date.now());
+    const projectManager = WEB_AVATARS.find(a => a.id === 'pm-mlyonix')!;
+
+    const handleCodeGenerated = (code: string) => {
+        setGeneratedCode(code);
+        setPreviewKey(Date.now());
+    };
+
+    return (
+      <motion.div
+        key="building-content-web"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -20 }}
+        transition={{ duration: 0.5 }}
+        className="h-full flex flex-col gap-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+         <Button onClick={onBack} variant="outline">
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back
+          </Button>
+      </div>
+       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
+          <div className="lg:col-span-2 flex flex-col min-h-0 h-full">
+              <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col bg-card/50 backdrop-blur-sm h-full">
+                  <CardContent className="p-0 flex-grow h-full">
+                      <WebPreview iframeKey={previewKey} code={generatedCode} onRefresh={() => setPreviewKey(Date.now())}/>
+                  </CardContent>
+              </Card>
+          </div>
+
+          <div className="lg:col-span-1 flex flex-col min-h-0 gap-4">
+              <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col bg-card/50 backdrop-blur-sm overflow-hidden h-1/2 min-h-0">
+                  <CardContent className="p-0 h-full">
+                      <TeamChat
+                          projectManager={projectManager}
+                          team={WEB_AVATARS}
+                          projectSummary={projectSummary}
+                          onCodeGenerated={handleCodeGenerated}
+                          errorToFix={null}
+                          isFixing={false}
+                          onFixHandled={() => {}}
+                      />
+                  </CardContent>
+              </Card>
+              <Tabs defaultValue="code" className="w-full flex-grow flex flex-col min-h-0 h-1/2">
+                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 h-full">
+                  <TabsList className="grid w-full grid-cols-2 bg-card/80 rounded-b-none rounded-t-lg">
+                    <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code</TabsTrigger>
+                    <TabsTrigger value="terminal"><TerminalIcon className="w-4 h-4 mr-2" /> Terminal</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="code" className="flex-grow m-0 min-h-0 h-full">
+                      <CardContent className="p-0 h-full">
+                        <CodeEditor code={generatedCode} />
+                      </CardContent>
+                  </TabsContent>
+                  <TabsContent value="terminal" className="flex-grow m-0 min-h-0 h-full">
+                    <CardContent className="p-0 h-full">
+                      <Terminal />
+                    </CardContent>
+                  </TabsContent>
+                </Card>
+              </Tabs>
+          </div>
+      </div>
+    </motion.div>
+    );
+};
+
+const ConsultingContent = ({ onSummaryComplete }: { onSummaryComplete: (summary: string) => void }) => {
+  const [isSummarizing, setIsSummarizing] = useState(false);
+
   const handleStartBuilding = async (chatHistory: string) => {
     setIsSummarizing(true);
     try {
-      const summary = await summarizeChatHistory({
+      const result = await summarizeChatHistory({
         chatHistory: chatHistory,
-        avatarRole: 'Product Manager',
+        avatarRole: 'Universal Product Manager',
       });
-      setProjectSummary(summary.summary);
-      setAppState('building');
+      onSummaryComplete(result.summary);
     } catch (error) {
       console.error("Error summarizing history:", error);
-      setProjectSummary("Could not generate a summary. The user wants to build an app.");
-      setAppState('building');
+      onSummaryComplete("The user wants to build an app. The summary failed.");
     } finally {
       setIsSummarizing(false);
     }
   };
 
-  const handleConsultation = () => {
-    if (!hasConsulted) {
-      setHasConsulted(true);
-    }
-  };
-
-  const ConsultingContent = () => (
+  return (
     <motion.div
       key="consulting-phase"
       initial={{ opacity: 0, y: 20 }}
@@ -123,8 +280,6 @@ const MobileWorkstation = () => {
           <CardContent className="p-0 h-full">
             <UniversalChat
               onStartBuilding={handleStartBuilding}
-              onConsultation={handleConsultation}
-              hasConsulted={hasConsulted}
               isSummarizing={isSummarizing}
             />
           </CardContent>
@@ -137,210 +292,87 @@ const MobileWorkstation = () => {
             <h2 className="font-semibold text-base font-headline">Live Preview</h2>
           </div>
           <CardContent className="flex-grow flex flex-col">
-            <MobilePreview iframeKey={previewKey} />
+            <MobilePreview iframeKey={Date.now()} />
           </CardContent>
         </Card>
       </div>
     </motion.div>
   );
+};
 
-  const BuildingContent = () => {
-    return (
-      <motion.div
-        key="building-content"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.5 }}
-        className="flex-grow flex flex-col min-h-0 gap-4"
-      >
-        <div className="flex items-center justify-center gap-2">
-          <Button onClick={() => setBuildingMode('team')} variant={buildingMode === 'team' ? 'default' : 'outline'}>
-            <Users className="w-4 h-4 mr-2" /> Team Mode
-          </Button>
-          <Button onClick={() => setBuildingMode('individual')} variant={buildingMode === 'individual' ? 'default' : 'outline'}>
-            <User className="w-4 h-4 mr-2" /> Solo Mode
-          </Button>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
-          <div className="lg:col-span-1 flex flex-col min-h-0">
-            {buildingMode === 'team' ? (
-              <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
-                <CardContent className="p-0 h-full">
-                  <TeamChat
-                    projectManager={AVATARS.find(a => a.id === 'pm-nexly')!}
-                    team={AVATARS}
-                    projectSummary={projectSummary}
-                    onCodeGenerated={handleCodeGenerated}
-                    errorToFix={errorToFix}
-                    isFixing={isFixing}
-                    onFixHandled={() => { setErrorToFix(null); setIsFixing(false); }}
-                  />
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="flex flex-col gap-4 h-full min-h-0">
-                <AvatarCarousel
-                  avatars={AVATARS.filter(a => a.id !== 'pm-nexly')}
-                  selectedAvatar={selectedAvatar}
-                  onSelectAvatar={setSelectedAvatar}
-                />
-                <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
-                  <CardContent className="p-0 h-full">
-                    <ChatInterface
-                      avatar={selectedAvatar}
-                      projectSummary={projectSummary}
-                      onCodeGenerated={handleCodeGenerated}
-                      errorToFix={errorToFix}
-                      isFixing={isFixing}
-                    />
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-          </div>
-          <div className="lg:col-span-1 flex flex-col min-h-0">
-            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm flex flex-col min-h-0">
-              <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-                <Code className="w-5 h-5" />
-                <h2 className="font-semibold text-base font-headline">Code Editor</h2>
-              </div>
-              <CardContent className="p-0 h-full flex-grow">
-                <CodeEditor code={generatedCode} />
-              </CardContent>
-            </Card>
-          </div>
-          <div className="lg:col-span-1 flex flex-col min-h-0">
-            <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
-              <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-                <Smartphone className="w-5 h-5" />
-                <h2 className="font-semibold text-base font-headline">Live Preview</h2>
-                {errorToFix && (
-                  <motion.div initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }}>
-                    <Button variant="destructive" size="sm" onClick={handleFixError}>
-                      <Bot className="w-4 h-4 mr-2" />
-                      Ask Dan to Fix This
-                    </Button>
-                  </motion.div>
-                )}
-              </div>
-              <CardContent className="p-0 flex-grow flex flex-col">
-                <MobilePreview iframeKey={previewKey} code={generatedCode} />
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </motion.div>
-    )
-  };
-
+const ChoiceContent = ({ onSelect, onBack }: { onSelect: (choice: 'web' | 'mobile') => void, onBack: () => void }) => {
   return (
-    <div className="h-full flex flex-col">
-        <AnimatePresence mode="wait">
-          {appState === 'consulting' ? (
-            <ConsultingContent />
-          ) : (
-            <BuildingContent />
-          )}
-        </AnimatePresence>
-    </div>
+     <motion.div
+      key="choice-phase"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.5 }}
+      className="h-full flex flex-col items-center justify-center text-center"
+    >
+      <div className="flex flex-col items-center">
+        <h1 className="text-5xl md:text-7xl font-black font-headline tracking-tight text-glow">
+          Ready to Build.
+        </h1>
+        <p className="text-muted-foreground mt-2 text-xl font-body max-w-2xl">
+          Excellent! We have a solid plan. Now, which team should take the lead?
+        </p>
+        <div className="flex flex-col sm:flex-row items-center gap-8 mt-8">
+            <Button size="lg" variant="outline" className="w-64 h-24 text-lg" onClick={() => onSelect('web')}>
+                <Globe className="w-8 h-8 mr-4" />
+                Web App Builder
+            </Button>
+             <Button size="lg" className="w-64 h-24 text-lg" onClick={() => onSelect('mobile')}>
+                <Smartphone className="w-8 h-8 mr-4" />
+                Mobile App Builder
+             </Button>
+        </div>
+        <Button onClick={onBack} variant="link" className="mt-8">
+            <ArrowLeft className="w-4 h-4 mr-2" /> Go back and refine the plan
+        </Button>
+      </div>
+    </motion.div>
   )
 }
 
-const WebWorkstation = () => {
-    const [generatedCode, setGeneratedCode] = useState<string>("");
-    const [previewKey, setPreviewKey] = useState(Date.now());
-    const projectManager = WEB_AVATARS.find(a => a.id === 'pm-mlyonix')!;
-
-    const handleCodeGenerated = (code: string) => {
-        setGeneratedCode(code);
-        setPreviewKey(Date.now());
-    };
-
-    return (
-        <div className="h-full flex flex-col">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
-                <div className="lg:col-span-2 flex flex-col min-h-0">
-                    <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col bg-card/50 backdrop-blur-sm h-full">
-                        <CardContent className="p-0 flex-grow h-full">
-                            <WebPreview iframeKey={previewKey} code={generatedCode} onRefresh={() => setPreviewKey(Date.now())}/>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <div className="lg:col-span-1 flex flex-col min-h-0 gap-4">
-                    <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col bg-card/50 backdrop-blur-sm overflow-hidden h-1/2 min-h-0">
-                        <CardContent className="p-0 h-full">
-                            <TeamChat
-                                projectManager={projectManager}
-                                team={WEB_AVATARS}
-                                projectSummary="The user wants to build a modern, stylish, and responsive new website. Please start by creating a landing page."
-                                onCodeGenerated={handleCodeGenerated}
-                                errorToFix={null}
-                                isFixing={false}
-                                onFixHandled={() => {}}
-                            />
-                        </CardContent>
-                    </Card>
-                    <Tabs defaultValue="code" className="w-full flex-grow flex flex-col min-h-0 h-1/2">
-                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 h-full">
-                        <TabsList className="grid w-full grid-cols-2 bg-card/80 rounded-b-none rounded-t-lg">
-                          <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code</TabsTrigger>
-                          <TabsTrigger value="terminal"><TerminalIcon className="w-4 h-4 mr-2" /> Terminal</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="code" className="flex-grow m-0 min-h-0 h-full">
-                           <CardContent className="p-0 h-full">
-                              <CodeEditor code={generatedCode} />
-                           </CardContent>
-                        </TabsContent>
-                        <TabsContent value="terminal" className="flex-grow m-0 min-h-0 h-full">
-                          <CardContent className="p-0 h-full">
-                            <Terminal />
-                          </CardContent>
-                        </TabsContent>
-                      </Card>
-                    </Tabs>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-
-const Homepage = () => {
-  return (
-    <div className="h-full flex flex-col items-center justify-center text-center">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-col items-center"
-      >
-        <h1 className="text-5xl md:text-7xl font-black font-headline tracking-tight text-glow">
-          MATE App Studio.
-        </h1>
-        <p className="text-muted-foreground mt-2 text-xl font-body max-w-2xl">
-          The powerful new workstation for creating stunning web experiences.
-        </p>
-        <div className="flex items-center gap-8 mt-8 text-muted-foreground">
-            <div className="flex items-center gap-2">
-                <ArrowLeft className="w-6 h-6" />
-                <span>Web App Builder</span>
-            </div>
-             <Home className="w-8 h-8 text-foreground" />
-             <div className="flex items-center gap-2">
-                <span>Mobile App Builder</span>
-                <ArrowRight className="w-6 h-6" />
-            </div>
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
-
 export default function AppStudioPage() {
+  const [appState, setAppState] = useState<AppState>('consulting');
+  const [projectSummary, setProjectSummary] = useState<string | null>(null);
+
+  const handleSummaryComplete = (summary: string) => {
+    setProjectSummary(summary);
+    setAppState('choice');
+  };
+
+  const handleChoice = (choice: 'web' | 'mobile') => {
+    if (choice === 'web') {
+      setAppState('building_web');
+    } else {
+      setAppState('building_mobile');
+    }
+  };
+  
+  const handleBack = () => {
+    setAppState('consulting');
+    setProjectSummary(null);
+  }
+
+  const renderContent = () => {
+    switch (appState) {
+      case 'consulting':
+        return <ConsultingContent onSummaryComplete={handleSummaryComplete} />;
+      case 'choice':
+        return <ChoiceContent onSelect={handleChoice} onBack={handleBack} />;
+      case 'building_web':
+        return <WebWorkstation projectSummary={projectSummary} onBack={handleBack} />;
+      case 'building_mobile':
+        return <MobileWorkstation projectSummary={projectSummary} onBack={handleBack} />;
+      default:
+        return <ConsultingContent onSummaryComplete={handleSummaryComplete} />;
+    }
+  }
+
   return (
     <main
       className={cn(
@@ -366,26 +398,9 @@ export default function AppStudioPage() {
       </div>
 
        <div className="w-full mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10 h-full">
-        <Carousel
-          className="w-full h-full"
-          opts={{
-            startIndex: 1,
-          }}
-        >
-          <CarouselContent className="h-full">
-            <CarouselItem className="h-full">
-              <WebWorkstation />
-            </CarouselItem>
-            <CarouselItem className="h-full">
-              <Homepage />
-            </CarouselItem>
-            <CarouselItem className="h-full">
-              <MobileWorkstation />
-            </CarouselItem>
-          </CarouselContent>
-          <CarouselPrevious className="absolute left-1/4 bottom-4 z-20" />
-          <CarouselNext className="absolute right-1/4 bottom-4 z-20" />
-        </Carousel>
+          <AnimatePresence mode="wait">
+            {renderContent()}
+          </AnimatePresence>
       </div>
 
       <footer className="w-full text-center text-muted-foreground text-[10px] flex-shrink-0 pt-2 pb-1 font-code z-10">
@@ -394,8 +409,3 @@ export default function AppStudioPage() {
     </main>
   );
 }
-
-
-    
-
-    

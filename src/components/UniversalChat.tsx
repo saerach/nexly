@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
+import { PAULA_AVATAR } from '@/lib/constants';
 
 const formatChatHistoryForAI = (messages: Message[]): string => {
   return messages
@@ -55,13 +56,11 @@ const renderFormattedText = (text: string): ReactNode[] => {
 
 interface UniversalChatProps {
   onStartBuilding: (chatHistory: string) => void;
-  onConsultation: () => void;
-  hasConsulted: boolean;
   isSummarizing: boolean;
 }
 
 
-export default function UniversalChat({ onStartBuilding, onConsultation, hasConsulted, isSummarizing }: UniversalChatProps) {
+export default function UniversalChat({ onStartBuilding, isSummarizing }: UniversalChatProps) {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -69,6 +68,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [photoDataUri, setPhotoDataUri] = useState<string | null>(null);
+  const [hasConsulted, setHasConsulted] = useState(false);
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +82,9 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
     if (!text.trim() && !photo) {
       return;
     }
-    onConsultation();
+    if (!hasConsulted) {
+      setHasConsulted(true);
+    }
     
     const currentInput = text;
     const currentPhoto = photo;
@@ -128,7 +130,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
     } finally {
       setIsLoading(false);
     }
-  }, [messages, toast, onConsultation]);
+  }, [messages, toast, hasConsulted]);
 
   const handleStopRecording = useCallback(() => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
@@ -276,7 +278,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
   const getPlaceholder = () => {
     if (isRecording) return "Listening... Tap mic to stop.";
     if (isTranscribing) return "Transcribing...";
-    return "Describe the mobile app you want to build...";
+    return "Describe the app you want to build...";
   };
 
   return (
@@ -292,16 +294,16 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
             <div className="flex-grow flex flex-col items-center justify-center text-center p-8 text-muted-foreground">
                <div className="animated-rainbow-border mb-4">
                 <Image 
-                    src="https://i.imgur.com/bOdiL5g.png" 
-                    alt="Nexly" 
+                    src={PAULA_AVATAR.image}
+                    alt={PAULA_AVATAR.name}
                     width={100} 
                     height={100} 
                     className="rounded-full bg-background p-1" 
-                    data-ai-hint="product manager" />
+                    data-ai-hint={PAULA_AVATAR.dataAiHint} />
                </div>
-              <h2 className="text-xl font-headline font-bold text-foreground mb-1">Welcome! I'm Nexly.</h2>
+              <h2 className="text-xl font-headline font-bold text-foreground mb-1">Welcome! I'm {PAULA_AVATAR.name}.</h2>
               <p className="mt-2 max-w-md font-body">
-                Describe the mobile app you want to build, or upload a wireframe, and I'll help you get started.
+                Describe the application you want to build, or upload a wireframe, and I'll help you get started.
               </p>
             </div>
           )}
@@ -345,7 +347,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
 
               {message.sender === 'avatar' && (
                    <div className="flex items-start gap-3">
-                     <Image src="https://i.imgur.com/bOdiL5g.png" alt="Nexly" width={32} height={32} className="rounded-full" />
+                     <Image src={PAULA_AVATAR.image} alt={PAULA_AVATAR.name} width={32} height={32} className="rounded-full" />
                       <div
                           dir="auto"
                           className='text-card-foreground w-full bg-card p-3 rounded-lg'
@@ -377,7 +379,7 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="flex items-start gap-3">
-              <Image src="https://i.imgur.com/bOdiL5g.png" alt="Nexly" width={32} height={32} className="rounded-full" />
+              <Image src={PAULA_AVATAR.image} alt={PAULA_AVATAR.name} width={32} height={32} className="rounded-full" />
               <div className="bg-card text-card-foreground p-3 rounded-lg flex items-center shadow-sm">
                   <Loader2 className="h-5 w-5 animate-spin text-primary"/>
               </div>
@@ -472,5 +474,3 @@ export default function UniversalChat({ onStartBuilding, onConsultation, hasCons
     </motion.div>
   );
 }
-
-    
