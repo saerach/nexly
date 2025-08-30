@@ -289,12 +289,12 @@ const WebWorkstation = () => {
                           <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code</TabsTrigger>
                           <TabsTrigger value="terminal"><TerminalIcon className="w-4 h-4 mr-2" /> Terminal</TabsTrigger>
                         </TabsList>
-                        <TabsContent value="code" className="flex-grow m-0 min-h-0">
+                        <TabsContent value="code" className="flex-grow m-0 min-h-0 h-full">
                            <CardContent className="p-0 h-full">
                               <CodeEditor code={generatedCode} />
                            </CardContent>
                         </TabsContent>
-                        <TabsContent value="terminal" className="flex-grow m-0 min-h-0">
+                        <TabsContent value="terminal" className="flex-grow m-0 min-h-0 h-full">
                           <CardContent className="p-0 h-full">
                             <Terminal />
                           </CardContent>
@@ -365,7 +365,7 @@ export default function AppStudioPage() {
         <span className="meteor" style={{ top: '5%', left: '95%', animationDelay: '2.5s' }}></span>
       </div>
 
-       <div className="w-full mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">
+       <div className="w-full mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10 h-full">
         <Carousel
           className="w-full h-full"
           opts={{
@@ -395,5 +395,7 @@ export default function AppStudioPage() {
   );
 }
 
+
+    
 
     
