@@ -235,15 +235,6 @@ const MobileWorkstation = () => {
 
   return (
     <div className="h-full flex flex-col">
-       <motion.div layout className="text-center mb-4">
-            <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
-              MATE app studio
-            </h1>
-            <p className="text-muted-foreground mt-1 text-lg font-body">
-              Building Mobile Apps
-            </p>
-        </motion.div>
-        
         <AnimatePresence mode="wait">
           {appState === 'consulting' ? (
             <ConsultingContent />
