@@ -372,8 +372,8 @@ export default function AppStudioPage() {
               <MobileWorkstation />
             </CarouselItem>
           </CarouselContent>
-          <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20" />
-          <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20" />
+          <CarouselPrevious className="absolute left-1/4 bottom-8 z-20" />
+          <CarouselNext className="absolute right-1/4 bottom-8 z-20" />
         </Carousel>
       </div>
 
