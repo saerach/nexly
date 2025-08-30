@@ -3,18 +3,19 @@
 
 import { useState, useRef, useEffect, ReactNode, useCallback } from 'react';
 import type { Avatar, Message } from '@/lib/types';
-import { AVATARS } from '@/lib/constants';
 import { generateAvatarResponse } from '@/ai/flows/generate-avatar-response';
 import { Avatar as UIAvatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Loader2, Bot, Sparkles, AlertTriangle } from 'lucide-react';
+import { Send, User, Loader2, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { AnimatePresence, motion } from 'framer-motion';
 
 interface TeamChatProps {
+  projectManager: Avatar;
+  team: Avatar[];
   projectSummary: string | null;
   onCodeGenerated: (code: string) => void;
   errorToFix?: string | null;
@@ -80,7 +81,7 @@ const renderFormattedText = (text: string): ReactNode[] => {
 };
 
 
-export default function TeamChat({ projectSummary, onCodeGenerated, errorToFix, isFixing, onFixHandled }: TeamChatProps) {
+export default function TeamChat({ projectManager, team, projectSummary, onCodeGenerated, errorToFix, isFixing, onFixHandled }: TeamChatProps) {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -92,26 +93,31 @@ export default function TeamChat({ projectSummary, onCodeGenerated, errorToFix, 
     const text = lastMessage.text.toLowerCase();
     const lastSpeaker = lastMessage.avatar;
 
-    if (lastSpeaker?.id === 'pm-nexly') {
-      return AVATARS.find(a => a.id === 'frontend-fiona')!;
+    // Find key roles from the team prop
+    const frontendDev = team.find(m => m.role.toLowerCase().includes('frontend'));
+    const backendDev = team.find(m => m.role.toLowerCase().includes('backend') || m.role.toLowerCase().includes('api'));
+    const qaTester = team.find(m => m.role.toLowerCase().includes('qa') || m.role.toLowerCase().includes('testing'));
+
+    if (lastSpeaker?.id === projectManager.id) {
+      return frontendDev || null;
     }
     if (text.includes('```')) { // Code was just generated
-      return AVATARS.find(a => a.id === 'testing-tanya')!;
+      return qaTester || null;
     }
-    if (lastSpeaker?.id === 'testing-tanya' && (text.includes('looks good') || text.includes('no issues'))) {
+    if (lastSpeaker?.id === qaTester?.id && (text.includes('looks good') || text.includes('no issues'))) {
       return null; // Conversation ends
     }
-    if (text.includes('api') && lastSpeaker?.id !== 'backend-ben') {
-      return AVATARS.find(a => a.id === 'backend-ben')!;
+    if (text.includes('api') && lastSpeaker?.id !== backendDev?.id) {
+      return backendDev || null;
     }
-    if (lastSpeaker?.id === 'backend-ben') {
-        return AVATARS.find(a => a.id === 'frontend-fiona')!;
+    if (lastSpeaker?.id === backendDev?.id) {
+        return frontendDev || null;
     }
     
-    // Default to frontend if logic is unclear
-    return AVATARS.find(a => a.id === 'frontend-fiona')!;
+    // Default to frontend if logic is unclear or after QA finds issues
+    return frontendDev || null;
 
-  }, []);
+  }, [team, projectManager]);
 
   const runConversation = useCallback(async (initialMessages: Message[]) => {
     let currentMessages = [...initialMessages];
@@ -167,8 +173,8 @@ export default function TeamChat({ projectSummary, onCodeGenerated, errorToFix, 
     if (isMounted.current) return;
     isMounted.current = true;
 
-    if (errorToFix && isFixing) {
-        const debuggerDan = AVATARS.find(a => a.id === 'debugger-dan')!;
+    const debuggerDan = team.find(a => a.id === 'debugger-dan');
+    if (errorToFix && isFixing && debuggerDan) {
         const errorPrompt = `**Critical System Alert: Bug Detected!**\n\nHi Team,\n\nThe live preview has thrown an error. Debugger Dan, please take the lead on this.\n\n**Error Details:**\n\`\`\`\n${errorToFix}\n\`\`\`\n\nDan, please analyze the stack trace and provide the complete, corrected code to resolve this issue.`;
         
         const kickoffMsg: Message = {
@@ -183,12 +189,12 @@ export default function TeamChat({ projectSummary, onCodeGenerated, errorToFix, 
         runConversation([kickoffMsg]);
         onFixHandled();
     } else if (projectSummary) {
-      const pmNexly = AVATARS.find(a => a.id === 'pm-nexly')!;
+      const firstSpeaker = team.find(m => m.role.toLowerCase().includes('frontend')) || projectManager;
       const kickoffMsg: Message = {
         id: `system-${Date.now()}`,
         sender: 'avatar',
-        avatar: pmNexly,
-        text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\nFiona, please start us off by generating the initial HTML and CSS for the main page based on this brief.`,
+        avatar: projectManager,
+        text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\n${firstSpeaker.name}, please start us off by generating the initial code based on this brief.`,
         timestamp: Date.now(),
       };
       setMessages([kickoffMsg]);

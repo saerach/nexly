@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Avatar } from '@/lib/types';
-import { AVATARS } from '@/lib/constants';
+import { AVATARS, WEB_AVATARS } from '@/lib/constants';
 import UniversalChat from '@/components/UniversalChat';
 import CodeEditor from '@/components/CodeEditor';
 import MobilePreview from '@/components/MobilePreview';
@@ -167,6 +167,8 @@ const MobileWorkstation = () => {
               <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                 <CardContent className="p-0 h-full">
                   <TeamChat
+                    projectManager={AVATARS.find(a => a.id === 'pm-nexly')!}
+                    team={AVATARS}
                     projectSummary={projectSummary}
                     onCodeGenerated={handleCodeGenerated}
                     errorToFix={errorToFix}
@@ -256,7 +258,13 @@ const MobileWorkstation = () => {
 const WebWorkstation = () => {
     const [generatedCode, setGeneratedCode] = useState<string>("");
     const [previewKey, setPreviewKey] = useState(Date.now());
-  
+    const projectManager = WEB_AVATARS.find(a => a.id === 'pm-mlyonix')!;
+
+    const handleCodeGenerated = (code: string) => {
+        setGeneratedCode(code);
+        setPreviewKey(Date.now());
+    };
+
     return (
         <div className="h-full flex flex-col">
              <motion.div layout className="text-center mb-4">
@@ -286,12 +294,13 @@ const WebWorkstation = () => {
                 <div className="lg:col-span-2 flex flex-col min-h-0 gap-4">
                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
                         <CardContent className="p-0 h-full">
-                            {/* Placeholder for Web Team Chat */}
-                             <div className="flex flex-col items-center justify-center h-full text-center p-8">
-                                <Users className="w-16 h-16 text-muted-foreground mb-4" />
-                                <h2 className="text-2xl font-semibold">Web Team Chat</h2>
-                                <p className="text-muted-foreground mt-2">Coming Soon!</p>
-                            </div>
+                            <TeamChat
+                                projectManager={projectManager}
+                                team={WEB_AVATARS}
+                                projectSummary="The user wants to build a modern, stylish, and responsive new website. Please start by creating a landing page."
+                                onCodeGenerated={handleCodeGenerated}
+                                onFixHandled={() => {}}
+                            />
                         </CardContent>
                     </Card>
                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
