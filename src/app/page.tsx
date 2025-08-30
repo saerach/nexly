@@ -134,7 +134,7 @@ const MobileWorkstation = () => {
             <Smartphone className="w-5 h-5" />
             <h2 className="font-semibold text-base font-headline">Live Preview</h2>
           </div>
-          <CardContent className="p-0 flex-grow flex flex-col">
+          <CardContent className="flex-grow flex flex-col">
             <MobilePreview iframeKey={previewKey} />
           </CardContent>
         </Card>
@@ -272,13 +272,15 @@ const WebWorkstation = () => {
                 </div>
 
                 <div className="lg:col-span-1 flex flex-col min-h-0 gap-4">
-                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+                     <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 overflow-hidden">
                         <CardContent className="p-0 h-full">
                             <TeamChat
                                 projectManager={projectManager}
                                 team={WEB_AVATARS}
                                 projectSummary="The user wants to build a modern, stylish, and responsive new website. Please start by creating a landing page."
                                 onCodeGenerated={handleCodeGenerated}
+                                errorToFix={null}
+                                isFixing={false}
                                 onFixHandled={() => {}}
                             />
                         </CardContent>
@@ -336,7 +338,7 @@ export default function AppStudioPage() {
     <main
       className={cn(
         "flex w-full flex-col items-center text-foreground transition-all duration-500 ease-in-out h-screen",
-        "bg-gradient-to-br from-purple-900/40 via-background to-background relative overflow-hidden"
+        "bg-gradient-to-br from-purple-900/40 via-background to-background relative"
       )}
     >
       <div className="meteor-container">
@@ -385,3 +387,5 @@ export default function AppStudioPage() {
     </main>
   );
 }
+
+    
