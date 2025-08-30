@@ -34,50 +34,34 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
     .join('\n');
 };
 
-const renderFormattedText = (text: string): ReactNode[] => {
-  const elements: ReactNode[] = [];
-  const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
-  let lastIndex = 0;
-
-  const processSegment = (segment: string, isCode: boolean, lang: string = '') => {
-    if (isCode) {
-      elements.push(<pre key={lastIndex} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{segment}</code></pre>);
-    } else {
-        const boldRegex = /(\*\*|\*)(.*?)\1/g;
-        const paragraphs = segment.split('\n\n');
-        paragraphs.forEach((paragraph, pIndex) => {
-            const pElements: ReactNode[] = [];
-            let pLastIndex = 0;
-            let match;
-            while ((match = boldRegex.exec(paragraph)) !== null) {
-                if (match.index > pLastIndex) {
-                    pElements.push(paragraph.substring(pLastIndex, match.index));
+const renderFormattedText = (text: string): ReactNode => {
+    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
+    const parts = text.split(codeBlockRegex);
+    
+    return (
+        <div>
+            {parts.map((part, index) => {
+                const isCode = index % 3 === 2;
+                const lang = parts[index - 1];
+                if (isCode) {
+                    return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part}</code></pre>;
+                } else {
+                    const boldRegex = /(\*\*|\*)(.*?)\1/g;
+                    const segments = part.split(boldRegex);
+                    return (
+                        <div key={index} className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap break-words">
+                            {segments.map((segment, segIndex) => {
+                                if (segIndex % 3 === 2) {
+                                    return <strong key={segIndex}>{segment}</strong>;
+                                }
+                                return segment;
+                            })}
+                        </div>
+                    );
                 }
-                pElements.push(<strong key={`${pIndex}-${pLastIndex}`}>{match[2]}</strong>);
-                pLastIndex = boldRegex.lastIndex;
-            }
-            if (pLastIndex < paragraph.length) {
-                pElements.push(paragraph.substring(pLastIndex));
-            }
-            elements.push(<p className="mb-2 last:mb-0" key={`${lastIndex}-${pIndex}`}>{pElements}</p>);
-        });
-    }
-  };
-
-  let match;
-  while ((match = codeBlockRegex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-          processSegment(text.substring(lastIndex, match.index), false);
-      }
-      processSegment(match[2], true, match[1]);
-      lastIndex = codeBlockRegex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-      processSegment(text.substring(lastIndex), false);
-  }
-  
-  return elements;
+            })}
+        </div>
+    );
 };
 
 
@@ -270,7 +254,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                           <p className="text-xs text-muted-foreground">{message.avatar?.role}</p>
                         </div>
                       </div>
-                      <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
+                      {renderFormattedText(message.text)}
                     </div>
                   ) : (
                     <div className="flex items-start gap-3 justify-end w-full">
@@ -279,7 +263,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                           'p-3 shadow-sm rounded-lg max-w-[85%] bg-secondary text-secondary-foreground rounded-tr-sm'
                         )}
                       >
-                         <div className="prose prose-sm max-w-none dark:prose-invert">{renderFormattedText(message.text)}</div>
+                         {renderFormattedText(message.text)}
                       </div>
                        <UIAvatar className="h-8 w-8 flex-shrink-0 bg-accent text-accent-foreground">
                         <AvatarFallback><User size={18} /></AvatarFallback>
