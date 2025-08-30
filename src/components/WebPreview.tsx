@@ -48,11 +48,11 @@ export default function WebPreview({ className, code, iframeKey, onRefresh }: We
       </div>
       
       {/* Iframe Content */}
-      <div className="flex-grow w-full h-full bg-white">
+      <div className="flex-grow w-full h-full overflow-auto">
         <iframe
           key={iframeKey}
           src={iframeSrc}
-          className="h-full w-full"
+          className="h-full w-full bg-white"
           title="Web App Preview"
           sandbox="allow-scripts allow-same-origin"
         />
