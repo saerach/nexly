@@ -262,7 +262,7 @@ const WebWorkstation = () => {
         <div className="h-full flex flex-col">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
                 <div className="lg:col-span-2 flex flex-col min-h-0">
-                    <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+                    <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col bg-card/50 backdrop-blur-sm h-full">
                         <CardContent className="p-0 flex-grow h-full">
                             <WebPreview iframeKey={previewKey} code={generatedCode} onRefresh={() => setPreviewKey(Date.now())}/>
                         </CardContent>
@@ -270,7 +270,7 @@ const WebWorkstation = () => {
                 </div>
 
                 <div className="lg:col-span-1 flex flex-col min-h-0 gap-4">
-                    <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 overflow-hidden">
+                    <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col bg-card/50 backdrop-blur-sm overflow-hidden h-1/2 min-h-0">
                         <CardContent className="p-0 h-full">
                             <TeamChat
                                 projectManager={projectManager}
@@ -283,8 +283,8 @@ const WebWorkstation = () => {
                             />
                         </CardContent>
                     </Card>
-                    <Tabs defaultValue="code" className="w-full flex-grow flex flex-col min-h-0">
-                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+                    <Tabs defaultValue="code" className="w-full flex-grow flex flex-col min-h-0 h-1/2">
+                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 h-full">
                         <TabsList className="grid w-full grid-cols-2 bg-card/80 rounded-b-none rounded-t-lg">
                           <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code</TabsTrigger>
                           <TabsTrigger value="terminal"><TerminalIcon className="w-4 h-4 mr-2" /> Terminal</TabsTrigger>
@@ -395,3 +395,5 @@ export default function AppStudioPage() {
   );
 }
 
+
+    
