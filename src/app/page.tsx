@@ -134,7 +134,7 @@ const MobileWorkstation = () => {
             <Smartphone className="w-5 h-5" />
             <h2 className="font-semibold text-base font-headline">Live Preview</h2>
           </div>
-          <CardContent className="p-0 flex-grow">
+          <CardContent className="p-0 flex-grow flex flex-col">
             <MobilePreview iframeKey={previewKey} />
           </CardContent>
         </Card>
@@ -376,7 +376,7 @@ export default function AppStudioPage() {
         <span className="meteor" style={{ top: '5%', left: '95%', animationDelay: '2.5s' }}></span>
       </div>
 
-       <div className="w-full max-w-screen-2xl mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">
+       <div className="w-full mx-auto pt-4 md:pt-8 px-4 md:px-8 flex-grow flex flex-col min-h-0 z-10">
         <Carousel 
           className="w-full h-full"
           opts={{
