@@ -300,23 +300,22 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
   useEffect(() => {
     if (projectSummary && avatar && messages.length === 0 && avatar.id !== 'debugger-dan') {
       setIsLoading(true);
-      const kickoffMessage = `Okay team, let's get started. Based on my conversation with the user, here's the project plan:\n\n**Project Brief:**\n${projectSummary}\n\n${avatar.name}, you're up. Please provide the complete, initial HTML code for the main application page based on this brief.`;
+      const kickoffMessageText = `Okay team, let's get started. Based on my conversation with the user, here's the project plan:\n\n**Project Brief:**\n${projectSummary}\n\n${avatar.name}, you're up. Please provide the complete, initial HTML code for the main application page based on this brief.`;
       
-      const systemMessage: Message = {
+      const kickoffMessage: Message = {
         id: `system-${Date.now()}`,
-        text: kickoffMessage,
-        sender: 'avatar',
+        text: kickoffMessageText,
+        sender: 'avatar', // This is a system message but appears from the current avatar context
         timestamp: Date.now(),
       };
-      setMessages(prev => [systemMessage]);
+      setMessages([kickoffMessage]);
 
-      setTimeout(async () => {
+      const generateInitialCode = async () => {
          try {
-            const chatHistoryForAI = formatChatHistoryForAI([systemMessage]);
             const response = await generateAvatarResponse({
               avatarRole: avatar.role,
               identityContext: avatar.identityContext,
-              chatHistory: chatHistoryForAI,
+              chatHistory: formatChatHistoryForAI([kickoffMessage]),
               userInput: "Based on the project brief, what is your first action? Please provide the full initial code for the main application page. Respond only with the code inside a markdown block.",
             });
 
@@ -340,7 +339,10 @@ export default function ChatInterface({ avatar, onCodeGenerated, projectSummary,
           } finally {
             setIsLoading(false);
           }
-      }, 1000);
+      };
+
+      // Use a timeout to ensure the UI updates before the AI call
+      setTimeout(generateInitialCode, 50);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectSummary, avatar]);

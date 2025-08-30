@@ -46,18 +46,7 @@ const renderFormattedText = (text: string): ReactNode => {
                 if (isCode) {
                     return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part}</code></pre>;
                 } else {
-                    const boldRegex = /(\*\*|\*)(.*?)\1/g;
-                    const segments = part.split(boldRegex);
-                    return (
-                        <div key={index} className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap break-words">
-                            {segments.map((segment, segIndex) => {
-                                if (segIndex % 3 === 2) {
-                                    return <strong key={segIndex}>{segment}</strong>;
-                                }
-                                return segment;
-                            })}
-                        </div>
-                    );
+                    return <div key={index} className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap break-words">{part}</div>;
                 }
             })}
         </div>
@@ -108,8 +97,8 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
     let nextSpeaker = determineNextSpeaker(currentMessages[currentMessages.length-1]);
     let conversationLimit = 10;
     
+    setIsLoading(true);
     while(nextSpeaker && conversationLimit > 0) {
-        setIsLoading(true);
         const chatHistoryForAI = formatChatHistoryForAI(currentMessages);
         
         try {
@@ -154,36 +143,39 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
 
 
   useEffect(() => {
-    if (isMounted.current) return;
+    if (isMounted.current || !projectSummary) return;
     isMounted.current = true;
 
     const debuggerDan = team.find(a => a.id === 'debugger-dan');
+    
+    let kickoffMsg: Message;
+
     if (errorToFix && isFixing && debuggerDan) {
         const errorPrompt = `**Critical System Alert: Bug Detected!**\n\nHi Team,\n\nThe live preview has thrown an error. Debugger Dan, please take the lead on this.\n\n**Error Details:**\n\`\`\`\n${errorToFix}\n\`\`\`\n\nDan, please analyze the stack trace and provide the complete, corrected code to resolve this issue.`;
         
-        const kickoffMsg: Message = {
+        kickoffMsg = {
           id: `error-${Date.now()}`,
           sender: 'avatar',
-          avatar: debuggerDan, // System speaks as Dan
+          avatar: projectManager, // PM announces the issue
           text: errorPrompt,
           timestamp: Date.now(),
         };
-
-        setMessages([kickoffMsg]);
-        runConversation([kickoffMsg]);
         onFixHandled();
-    } else if (projectSummary) {
+    } else {
       const firstSpeaker = team.find(m => m.role.toLowerCase().includes('frontend')) || projectManager;
-      const kickoffMsg: Message = {
+      kickoffMsg = {
         id: `system-${Date.now()}`,
         sender: 'avatar',
         avatar: projectManager,
-        text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\n${firstSpeaker.name}, please start us off by generating the initial code based on this brief.`,
+        text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\n${firstSpeaker.name}, please start us off by generating the initial code based on this brief. Respond only with the code.`,
         timestamp: Date.now(),
       };
-      setMessages([kickoffMsg]);
-      runConversation([kickoffMsg]);
     }
+    
+    setMessages([kickoffMsg]);
+    // Use timeout to allow state to update before starting conversation
+    setTimeout(() => runConversation([kickoffMsg]), 50);
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectSummary, errorToFix, isFixing]);
 
@@ -198,7 +190,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
 
   const handleUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    if (!input.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
@@ -207,10 +199,11 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
       timestamp: Date.now(),
     };
     
-    setMessages(prev => [...prev, userMessage]);
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
     setInput('');
 
-    runConversation([...messages, userMessage]);
+    runConversation(newMessages);
   };
 
   return (
