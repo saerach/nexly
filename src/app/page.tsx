@@ -260,7 +260,7 @@ const WebWorkstation = () => {
         <div className="h-full flex flex-col">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
                 <div className="lg:col-span-2 flex flex-col min-h-0">
-                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
+                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm">
                         <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
                             <Globe className="w-5 h-5" />
                             <h2 className="font-semibold text-base font-headline">Web Preview</h2>
@@ -387,5 +387,3 @@ export default function AppStudioPage() {
     </main>
   );
 }
-
-    
