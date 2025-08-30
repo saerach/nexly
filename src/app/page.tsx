@@ -267,15 +267,6 @@ const WebWorkstation = () => {
 
     return (
         <div className="h-full flex flex-col">
-             <motion.div layout className="text-center mb-4">
-                <h1 className="text-4xl md:text-5xl font-black font-headline tracking-tight text-glow">
-                    Website & Web App Builder
-                </h1>
-                <p className="text-muted-foreground mt-1 text-lg font-body">
-                    The powerful new workstation for creating stunning web experiences.
-                </p>
-            </motion.div>
-
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
                 <div className="lg:col-span-2 flex flex-col min-h-0">
                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm">
@@ -403,5 +394,3 @@ export default function AppStudioPage() {
     </main>
   );
 }
-
-    
