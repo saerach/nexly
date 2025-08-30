@@ -15,9 +15,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Code, Smartphone, Users, User, Bot, Globe, Home, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Code, Smartphone, Users, User, Bot, Globe, Home, ArrowLeft, ArrowRight, Terminal as TerminalIcon } from 'lucide-react';
 import { summarizeChatHistory } from '@/ai/flows/summarize-chat-history';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import Terminal from '@/components/Terminal';
 
 type AppState = 'consulting' | 'building';
 type BuildingMode = 'team' | 'individual';
@@ -268,7 +270,7 @@ const WebWorkstation = () => {
                 </div>
 
                 <div className="lg:col-span-1 flex flex-col min-h-0 gap-4">
-                     <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 overflow-hidden">
+                    <Card className="w-full shadow-lg rounded-xl border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 overflow-hidden">
                         <CardContent className="p-0 h-full">
                             <TeamChat
                                 projectManager={projectManager}
@@ -281,15 +283,24 @@ const WebWorkstation = () => {
                             />
                         </CardContent>
                     </Card>
-                     <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
-                        <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-                            <Code className="w-5 h-5" />
-                            <h2 className="font-semibold text-base font-headline">Code Editor</h2>
-                        </div>
-                        <CardContent className="p-0 h-full">
-                            <CodeEditor code={generatedCode} />
-                        </CardContent>
-                    </Card>
+                    <Tabs defaultValue="code" className="w-full flex-grow flex flex-col min-h-0">
+                      <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
+                        <TabsList className="grid w-full grid-cols-2 bg-card/80 rounded-b-none rounded-t-lg">
+                          <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code</TabsTrigger>
+                          <TabsTrigger value="terminal"><TerminalIcon className="w-4 h-4 mr-2" /> Terminal</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="code" className="flex-grow m-0">
+                           <CardContent className="p-0 h-full">
+                              <CodeEditor code={generatedCode} />
+                           </CardContent>
+                        </TabsContent>
+                        <TabsContent value="terminal" className="flex-grow m-0">
+                          <CardContent className="p-0 h-full">
+                            <Terminal />
+                          </CardContent>
+                        </TabsContent>
+                      </Card>
+                    </Tabs>
                 </div>
             </div>
         </div>
