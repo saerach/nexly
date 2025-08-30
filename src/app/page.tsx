@@ -323,7 +323,7 @@ const Homepage = () => {
           MATE App Studio
         </h1>
         <p className="text-muted-foreground mt-2 text-xl font-body max-w-2xl">
-         The all-in-one platform where your ideas for mobile and web applications come to life, powered by a collaborative team of AI developers.
+          The powerful new workstation for creating stunning web experiences.
         </p>
         <div className="flex items-center gap-8 mt-8 text-muted-foreground">
             <div className="flex items-center gap-2">
@@ -396,7 +396,3 @@ export default function AppStudioPage() {
     </main>
   );
 }
-
-    
-
-    
