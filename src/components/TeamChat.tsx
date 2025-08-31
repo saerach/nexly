@@ -246,10 +246,10 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                       {renderFormattedText(message.text)}
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3 justify-end w-full">
+                    <div className="flex items-start gap-3 justify-end w-full max-w-[85%]">
                        <div
                         className={cn(
-                          'p-3 shadow-sm rounded-lg max-w-[85%] bg-secondary text-secondary-foreground rounded-tr-sm'
+                          'p-3 shadow-sm rounded-lg bg-secondary text-secondary-foreground rounded-tr-sm'
                         )}
                       >
                          <div className="whitespace-pre-wrap break-words">{message.text}</div>
