@@ -201,7 +201,9 @@ const WebWorkstation = ({ projectSummary, onBack }: { projectSummary: string | n
 
         if (extractedCode) {
             setGeneratedCode(extractedCode);
-            setPreviewKey(Date.now());
+            setTimeout(() => {
+              setPreviewKey(Date.now());
+            }, 1000);
         }
     }, []);
 
