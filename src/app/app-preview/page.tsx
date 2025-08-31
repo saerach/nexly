@@ -2,9 +2,29 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import ErrorBoundary from "@/components/ErrorBoundary";
+import fs from "fs";
+import path from "path";
 
 // This is the entry point for the live app preview.
 // The AI will overwrite this file to build the user's application.
+
+// In a real app, you'd fetch this, but for the prototype we'll read it.
+// NOTE: This approach is for demonstration purposes in a controlled environment.
+// In a production app, you'd handle CSS differently (e.g., PostCSS, styled-components).
+let appStyles = '';
+try {
+  // This is a simplified way to get styles in. For a real app, this would be more robust.
+  // We are assuming a consistent directory structure.
+  const cssPath = path.join(process.cwd(), 'src', 'app', 'globals.css');
+  appStyles = fs.readFileSync(cssPath, 'utf8');
+} catch (error) {
+  console.error("Could not read globals.css for preview:", error);
+  appStyles = `
+    body { font-family: sans-serif; background-color: #111; color: white; }
+    .error { color: red; }
+  `;
+}
+
 
 export default function AppPreviewPage({ searchParams }: { searchParams: { code: string } }) {
   const [isMounted, setIsMounted] = useState(false);
@@ -49,6 +69,12 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
   return (
     <ErrorBoundary>
        {/* 
+        Inject the application's global styles directly into the preview.
+        This ensures that Tailwind CSS utilities and theme variables are available.
+      */}
+      <style>{appStyles}</style>
+
+       {/* 
         This is a simplified approach for a prototype.
         In a real-world scenario, you would want to use a safer method
         to render dynamic components, like compiling JSX on the fly
@@ -59,5 +85,3 @@ export default function AppPreviewPage({ searchParams }: { searchParams: { code:
     </ErrorBoundary>
   );
 }
-
-    
