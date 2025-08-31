@@ -20,4 +20,3 @@ export const fallbackModel11 = 'googleai/imagen-4';
 
 
 export const models = [primaryModel, fallbackModel1, fallbackModel2, fallbackModel3, fallbackModel4, fallbackModel5, fallbackModel6, fallbackModel7, fallbackModel8, fallbackModel9, fallbackModel10, fallbackModel11,];
-
