@@ -181,10 +181,28 @@ const WebWorkstation = ({ projectSummary, onBack }: { projectSummary: string | n
     const [previewKey, setPreviewKey] = useState(Date.now());
     const projectManager = WEB_AVATARS.find(a => a.id === 'pm-mlyonix')!;
 
-    const handleCodeGenerated = (code: string) => {
-        setGeneratedCode(code);
-        setPreviewKey(Date.now());
-    };
+    const handleCodeGenerated = useCallback((code: string) => {
+        const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
+        const matches = [...code.matchAll(codeBlockRegex)];
+        let extractedCode = matches.map(match => match[2]).join('\n\n').trim();
+
+        if (!extractedCode) {
+          const lowerCaseCode = code.toLowerCase();
+          if (
+            (code.includes('<') || code.includes('{') || code.includes('(') || code.includes('=>')) &&
+            !lowerCaseCode.includes('sure, here is the code') &&
+            !lowerCaseCode.includes('let me know if you') &&
+            !lowerCaseCode.includes('i can help with that')
+          ) {
+            extractedCode = code;
+          }
+        }
+
+        if (extractedCode) {
+            setGeneratedCode(extractedCode);
+            setPreviewKey(Date.now());
+        }
+    }, []);
 
     return (
       <motion.div
@@ -409,3 +427,5 @@ export default function AppStudioPage() {
     </main>
   );
 }
+
+    
