@@ -85,7 +85,7 @@ export default function Terminal() {
         <div className="space-y-2 text-sm">
            <div className="flex items-center gap-2">
             <TerminalIcon className="w-5 h-5 text-primary" />
-            <p>GenAI Terminal Assistant [Version 1.0]</p>
+            <p>Terminal Assistant [Version 1.0]</p>
            </div>
            <p>(c) Mlyonix Workstation. All rights reserved.</p>
            <p>Enter a command or ask a question to get started...</p>
