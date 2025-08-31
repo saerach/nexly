@@ -46,7 +46,6 @@ const renderFormattedText = (text: string): ReactNode => {
                     const lang = parts[index-1] || 'bash';
                     return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part.trim()}</code></pre>;
                 } else {
-                    // Render non-code part with preserved whitespace
                     return <div key={index} className="whitespace-pre-wrap break-words">{part}</div>;
                 }
             })}
@@ -66,6 +65,11 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
   const determineNextSpeaker = useCallback((lastMessage: Message): Avatar | null => {
     const text = lastMessage.text.toLowerCase();
     const lastSpeaker = lastMessage.avatar;
+
+    // If an error is being fixed, the next speaker is always Debugger Dan.
+    if (isFixing) {
+        return team.find(m => m.id === 'debugger-dan') || null;
+    }
 
     // Find key roles from the team prop
     const frontendDev = team.find(m => m.role.toLowerCase().includes('frontend'));
@@ -91,7 +95,7 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
     // Default to frontend if logic is unclear or after QA finds issues
     return frontendDev || null;
 
-  }, [team, projectManager]);
+  }, [team, projectManager, isFixing]);
 
   const runConversation = useCallback(async (initialMessages: Message[]) => {
     let currentMessages = [...initialMessages];
@@ -147,41 +151,49 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
 
 
   useEffect(() => {
-    if (isMounted.current || !projectSummary) return;
+    // This effect should only run once on mount if there's a project summary.
+    if (!projectSummary || isMounted.current) return;
     isMounted.current = true;
-
-    const debuggerDan = team.find(a => a.id === 'debugger-dan');
     
-    let kickoffMsg: Message;
-
-    if (errorToFix && isFixing && debuggerDan) {
-        const errorPrompt = `**Critical System Alert: Bug Detected!**\n\nHi Team,\n\nThe live preview has thrown an error. Debugger Dan, please take the lead on this.\n\n**Error Details:**\n\`\`\`\n${errorToFix}\n\`\`\`\n\nDan, please analyze the stack trace and provide the complete, corrected code to resolve this issue.`;
-        
-        kickoffMsg = {
-          id: `error-${Date.now()}`,
-          sender: 'avatar',
-          avatar: projectManager, // PM announces the issue
-          text: errorPrompt,
-          timestamp: Date.now(),
-        };
-        onFixHandled();
-    } else {
-      const firstSpeaker = team.find(m => m.role.toLowerCase().includes('frontend')) || projectManager;
-      kickoffMsg = {
-        id: `system-${Date.now()}`,
-        sender: 'avatar',
-        avatar: projectManager,
-        text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\n${firstSpeaker.name}, please start us off by generating the initial code based on this brief. Respond only with the code.`,
-        timestamp: Date.now(),
-      };
-    }
+    const firstSpeaker = team.find(m => m.role.toLowerCase().includes('frontend')) || projectManager;
+    const kickoffMsg: Message = {
+      id: `system-${Date.now()}`,
+      sender: 'avatar',
+      avatar: projectManager,
+      text: `Okay team, let's kick off this project. I've spoken with the user and synthesized their requirements.\n\n**Project Brief:**\n${projectSummary}\n\n${firstSpeaker.name}, please start us off by generating the initial code based on this brief. Respond only with the code.`,
+      timestamp: Date.now(),
+    };
     
     setMessages([kickoffMsg]);
-    // Use timeout to allow state to update before starting conversation
     setTimeout(() => runConversation([kickoffMsg]), 50);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectSummary, errorToFix, isFixing]);
+  }, [projectSummary]);
+
+   useEffect(() => {
+    // This effect handles the error fixing flow.
+    if (errorToFix && isFixing && !isLoading) {
+      const debuggerDan = team.find(a => a.id === 'debugger-dan');
+      if (!debuggerDan) return;
+
+      const errorPrompt = `**Critical System Alert: Bug Detected!**\n\nHi Team,\n\nThe live preview has thrown an error. Debugger Dan, please take the lead on this.\n\n**Error Details:**\n\`\`\`\n${errorToFix}\n\`\`\`\n\nDan, please analyze the stack trace and provide the complete, corrected code to resolve this issue.`;
+      
+      const errorMsg: Message = {
+        id: `error-${Date.now()}`,
+        sender: 'avatar',
+        avatar: projectManager, // PM announces the issue
+        text: errorPrompt,
+        timestamp: Date.now(),
+      };
+
+      const newMessages = [...messages, errorMsg];
+      setMessages(newMessages);
+      onFixHandled(); // Signal that we've started handling the fix.
+      setTimeout(() => runConversation(newMessages), 50);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorToFix, isFixing]);
+
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -250,10 +262,10 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                       {renderFormattedText(message.text)}
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3 justify-end w-full max-w-[85%]">
+                    <div className="flex items-start gap-3 justify-end w-full">
                        <div
                         className={cn(
-                          'p-3 shadow-sm rounded-lg bg-secondary text-secondary-foreground rounded-tr-sm'
+                          'p-3 shadow-sm rounded-lg max-w-[85%] bg-secondary text-secondary-foreground rounded-tr-sm'
                         )}
                       >
                          <div className="whitespace-pre-wrap break-words">{message.text}</div>
