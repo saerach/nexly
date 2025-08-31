@@ -46,7 +46,32 @@ const renderFormattedText = (text: string): ReactNode => {
                     const lang = parts[index-1] || 'bash';
                     return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part.trim()}</code></pre>;
                 } else {
-                    return <div key={index} className="whitespace-pre-wrap break-words">{part}</div>;
+                     const boldRegex = /(\*\*|\*)(.*?)\1/g;
+                    const paragraphs = part.split('\n');
+
+                    return paragraphs.map((paragraph, pIndex) => {
+                        let pLastIndex = 0;
+                        const paragraphElements: ReactNode[] = [];
+                        let match;
+
+                        while ((match = boldRegex.exec(paragraph)) !== null) {
+                        if (match.index > pLastIndex) {
+                            paragraphElements.push(paragraph.substring(pLastIndex, match.index));
+                        }
+                        paragraphElements.push(<strong key={`${pIndex}-${pLastIndex}`}>{match[2]}</strong>);
+                        pLastIndex = boldRegex.lastIndex;
+                        }
+
+                        if (pLastIndex < paragraph.length) {
+                        paragraphElements.push(paragraph.substring(pLastIndex));
+                        }
+                        
+                        return (
+                        <div className="my-1" key={`${index}-${pIndex}`}>
+                            {paragraphElements}
+                        </div>
+                        );
+                    });
                 }
             })}
         </div>
@@ -62,56 +87,88 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const isMounted = useRef(false);
 
-  const determineNextSpeaker = useCallback((lastMessage: Message): Avatar | null => {
-    const text = lastMessage.text.toLowerCase();
-    const lastSpeaker = lastMessage.avatar;
+  const determineNextSpeaker = useCallback((lastMessage: Message, fullHistory: string): Avatar | null => {
+      const text = lastMessage.text.toLowerCase();
+      const lastSpeaker = lastMessage.avatar;
 
-    // If an error is being fixed, the next speaker is always Debugger Dan.
-    if (isFixing) {
-        return team.find(m => m.id === 'debugger-dan') || null;
-    }
+      // If the last message was from the user, the PM always responds.
+      if (lastMessage.sender === 'user') {
+          return projectManager;
+      }
+      
+      // If an error is being fixed, the next speaker is always Debugger Dan.
+      if (isFixing) {
+          return team.find(m => m.id === 'debugger-dan') || null;
+      }
 
-    // Find key roles from the team prop
-    const frontendDev = team.find(m => m.role.toLowerCase().includes('frontend'));
-    const backendDev = team.find(m => m.role.toLowerCase().includes('backend') || m.role.toLowerCase().includes('api'));
-    const qaTester = team.find(m => m.role.toLowerCase().includes('qa') || m.role.toLowerCase().includes('testing'));
+      // Find key roles from the team prop
+      const frontendDev = team.find(m => m.role.toLowerCase().includes('frontend'));
+      const backendDev = team.find(m => m.role.toLowerCase().includes('backend') || m.role.toLowerCase().includes('api'));
+      const qaTester = team.find(m => m.role.toLowerCase().includes('qa') || m.role.toLowerCase().includes('testing'));
+      const architect = team.find(m => m.role.toLowerCase().includes('architect'));
 
-    if (lastSpeaker?.id === projectManager.id) {
-      return frontendDev || null;
-    }
-    if (text.includes('```')) { // Code was just generated
-      return qaTester || null;
-    }
-    if (lastSpeaker?.id === qaTester?.id && (text.includes('looks good') || text.includes('no issues'))) {
-      return null; // Conversation ends
-    }
-    if (text.includes('api') && lastSpeaker?.id !== backendDev?.id) {
-      return backendDev || null;
-    }
-    if (lastSpeaker?.id === backendDev?.id) {
-        return frontendDev || null;
-    }
-    
-    // Default to frontend if logic is unclear or after QA finds issues
-    return frontendDev || null;
+      // If the PM just spoke, delegate based on content.
+      if (lastSpeaker?.id === projectManager.id) {
+          if (text.includes('backend') || text.includes('api') || text.includes('database')) return backendDev || null;
+          if (text.includes('frontend') || text.includes('ui') || text.includes('user interface') || text.includes('layout')) return frontendDev || null;
+          if (text.includes('architecture') || text.includes('structure')) return architect || null;
+          if (text.includes('test') || text.includes('quality')) return qaTester || null;
+          return frontendDev || null; // Default delegation
+      }
+
+      // If a dev just generated code, have the QA tester review it.
+      if (text.includes('```') && lastSpeaker?.id !== qaTester?.id) {
+          return qaTester || null;
+      }
+
+      // If QA is done, or any dev is asking for next steps, loop back to the PM.
+      if (lastSpeaker?.id === qaTester?.id || text.includes("what's next?") || text.includes("what should i do now?") || text.includes("is there anything else?")) {
+          return projectManager;
+      }
+      
+      // If frontend asks for an API, loop to backend.
+      if (text.includes('api') && lastSpeaker?.id === frontendDev?.id) {
+          return backendDev || null;
+      }
+      
+      // If backend just provided an API, loop back to frontend.
+      if (lastSpeaker?.id === backendDev?.id) {
+          return frontendDev || null;
+      }
+      
+      // If the conversation seems to have stalled, bring it back to the PM.
+      return projectManager;
 
   }, [team, projectManager, isFixing]);
 
-  const runConversation = useCallback(async (initialMessages: Message[]) => {
-    let currentMessages = [...initialMessages];
-    let nextSpeaker = determineNextSpeaker(currentMessages[currentMessages.length-1]);
+  const runConversation = useCallback(async (currentMessages: Message[]) => {
+    let continueConversation = true;
+    let tempMessages = [...currentMessages];
     let conversationLimit = 10;
     
     setIsLoading(true);
-    while(nextSpeaker && conversationLimit > 0) {
-        const chatHistoryForAI = formatChatHistoryForAI(currentMessages);
+
+    while(continueConversation && conversationLimit > 0) {
+        const lastMessage = tempMessages[tempMessages.length - 1];
+        if (!lastMessage) {
+            continueConversation = false;
+            break;
+        }
+
+        const chatHistoryForAI = formatChatHistoryForAI(tempMessages);
+        const nextSpeaker = determineNextSpeaker(lastMessage, chatHistoryForAI);
+
+        if (!nextSpeaker) {
+            continueConversation = false;
+            break;
+        }
         
         try {
             const response = await generateAvatarResponse({
                 avatarRole: nextSpeaker.role,
                 identityContext: nextSpeaker.identityContext,
                 chatHistory: chatHistoryForAI,
-                userInput: currentMessages[currentMessages.length-1].text,
+                userInput: lastMessage.text,
             });
 
             const avatarMessage: Message = {
@@ -122,17 +179,24 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                 avatar: nextSpeaker,
             };
 
+            // Use a function for setting state to get the latest state
             setMessages(prev => [...prev, avatarMessage]);
-            currentMessages.push(avatarMessage);
+            tempMessages.push(avatarMessage);
             
             const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css|)\n([\s\S]*?)```/g;
-            const matches = [...response.response.matchAll(codeBlockRegex)];
-            if (matches.length > 0) {
-                const extractedCode = matches.map(match => match[2]).join('\n\n').trim();
-                onCodeGenerated(extractedCode);
+            if (response.response.match(codeBlockRegex)) {
+                const extractedCode = [...response.response.matchAll(codeBlockRegex)].map(match => match[2]).join('\n\n').trim();
+                if (extractedCode) {
+                    onCodeGenerated(extractedCode);
+                    // Stop the conversation after code is generated to allow user feedback
+                    continueConversation = false; 
+                }
+            }
+             // If the PM is asking a question, stop to wait for user input
+            if (nextSpeaker.id === projectManager.id && response.response.includes("?")) {
+                continueConversation = false;
             }
 
-            nextSpeaker = determineNextSpeaker(avatarMessage);
 
         } catch (error) {
             console.error(`Error generating response for ${nextSpeaker.name}:`, error);
@@ -141,13 +205,13 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                 title: "Team Communication Error",
                 description: `There was a problem with ${nextSpeaker.name}. Please try again.`,
             });
-            nextSpeaker = null; // End conversation on error
+            continueConversation = false; // End conversation on error
         } finally {
             conversationLimit--;
         }
     }
     setIsLoading(false);
-  }, [determineNextSpeaker, onCodeGenerated, toast]);
+  }, [determineNextSpeaker, onCodeGenerated, toast, projectManager]);
 
 
   useEffect(() => {
@@ -259,7 +323,9 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
                           <p className="text-xs text-muted-foreground">{message.avatar?.role}</p>
                         </div>
                       </div>
-                      {renderFormattedText(message.text)}
+                      <div className="prose prose-sm max-w-none dark:prose-invert prose-p:text-card-foreground">
+                        {renderFormattedText(message.text)}
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-start gap-3 justify-end w-full">
@@ -316,3 +382,5 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
     </div>
   );
 }
+
+    
