@@ -35,17 +35,18 @@ const formatChatHistoryForAI = (messages: Message[]): string => {
 };
 
 const renderFormattedText = (text: string): ReactNode => {
-    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css)\n([\s\S]*?)```/g;
+    const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css|)\n([\s\S]*?)```/g;
     const parts = text.split(codeBlockRegex);
     
     return (
         <div>
             {parts.map((part, index) => {
                 const isCode = index % 3 === 2;
-                const lang = parts[index - 1];
                 if (isCode) {
-                    return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part}</code></pre>;
+                    const lang = parts[index-1] || 'bash';
+                    return <pre key={index} className="bg-gray-800 text-white p-2 rounded-md my-2 overflow-x-auto"><code className={`language-${lang}`}>{part.trim()}</code></pre>;
                 } else {
+                    // Render non-code part with preserved whitespace
                     return <div key={index} className="whitespace-pre-wrap break-words">{part}</div>;
                 }
             })}
@@ -119,9 +120,12 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
 
             setMessages(prev => [...prev, avatarMessage]);
             currentMessages.push(avatarMessage);
-
-            if (response.response.includes('```')) {
-                onCodeGenerated(response.response);
+            
+            const codeBlockRegex = /```(tsx|typescript|jsx|javascript|html|css|)\n([\s\S]*?)```/g;
+            const matches = [...response.response.matchAll(codeBlockRegex)];
+            if (matches.length > 0) {
+                const extractedCode = matches.map(match => match[2]).join('\n\n').trim();
+                onCodeGenerated(extractedCode);
             }
 
             nextSpeaker = determineNextSpeaker(avatarMessage);
@@ -300,5 +304,3 @@ export default function TeamChat({ projectManager, team, projectSummary, onCodeG
     </div>
   );
 }
-
-    

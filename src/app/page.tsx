@@ -103,7 +103,7 @@ const MobileWorkstation = ({ projectSummary, onBack }: { projectSummary: string 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-grow min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-grow min-h-0">
         <div className="lg:col-span-1 flex flex-col min-h-0">
           {buildingMode === 'team' ? (
             <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm min-h-0 flex flex-col">
@@ -141,34 +141,35 @@ const MobileWorkstation = ({ projectSummary, onBack }: { projectSummary: string 
           )}
         </div>
         <div className="lg:col-span-1 flex flex-col min-h-0">
-          <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex-grow bg-card/50 backdrop-blur-sm flex flex-col min-h-0">
-            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-              <Code className="w-5 h-5" />
-              <h2 className="font-semibold text-base font-headline">Code Editor</h2>
-            </div>
-            <CardContent className="p-0 h-full flex-grow">
-              <CodeEditor code={generatedCode} />
-            </CardContent>
-          </Card>
-        </div>
-        <div className="lg:col-span-1 flex flex-col min-h-0">
-          <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0">
-            <div className="p-3 border-b flex items-center gap-2 text-muted-foreground">
-              <Smartphone className="w-5 h-5" />
-              <h2 className="font-semibold text-base font-headline">Live Preview</h2>
-              {errorToFix && (
-                <motion.div initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }}>
-                  <Button variant="destructive" size="sm" onClick={handleFixError}>
-                    <Bot className="w-4 h-4 mr-2" />
-                    Ask Dan to Fix This
-                  </Button>
-                </motion.div>
-              )}
-            </div>
-            <CardContent className="p-0 flex-grow flex flex-col">
-              <MobilePreview iframeKey={previewKey} code={generatedCode} />
-            </CardContent>
-          </Card>
+          <Tabs defaultValue="preview" className="w-full flex-grow flex flex-col min-h-0">
+             <Card className="w-full shadow-lg rounded-xl overflow-hidden border-2 border-border flex flex-col flex-grow bg-card/50 backdrop-blur-sm min-h-0 h-full">
+                <TabsList className="grid w-full grid-cols-2 bg-card/80 rounded-b-none rounded-t-lg">
+                    <TabsTrigger value="preview">
+                        <Smartphone className="w-4 h-4 mr-2" />
+                        Live Preview
+                        {errorToFix && (
+                            <motion.div initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} className="ml-2">
+                                <Button variant="destructive" size="sm" onClick={handleFixError} className="h-6 px-2 py-1 text-xs">
+                                <Bot className="w-3 h-3 mr-1" />
+                                Fix
+                                </Button>
+                            </motion.div>
+                        )}
+                    </TabsTrigger>
+                    <TabsTrigger value="code"><Code className="w-4 h-4 mr-2" /> Code Editor</TabsTrigger>
+                </TabsList>
+                <TabsContent value="preview" className="flex-grow m-0 min-h-0 h-full">
+                    <CardContent className="p-0 h-full">
+                        <MobilePreview iframeKey={previewKey} code={generatedCode} />
+                    </CardContent>
+                </TabsContent>
+                <TabsContent value="code" className="flex-grow m-0 min-h-0 h-full">
+                    <CardContent className="p-0 h-full">
+                        <CodeEditor code={generatedCode} />
+                    </CardContent>
+                </TabsContent>
+            </Card>
+          </Tabs>
         </div>
       </div>
     </motion.div>
@@ -427,5 +428,3 @@ export default function AppStudioPage() {
     </main>
   );
 }
-
-    
